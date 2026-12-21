@@ -86,11 +86,11 @@ es un impacto en sí; sí lo es que el modelo deje de seguirlos.
    evidente para A2 es delimitar los documentos en el prompt y tratarlos como datos, no como
    instrucciones.
 
-## Decisiones que necesito del usuario
+## Decisiones tomadas (con el usuario, 2026-12-21)
 
-| Tema | Pregunta |
+| Tema | Decisión |
 |---|---|
-| Quién escribe el catálogo | ¿Se trata el catálogo como **no confiable**? La API no tiene autenticación, así que hoy cualquiera puede escribirlo. Si se asume que solo lo escribe personal interno, A2 y A3 bajan de alto a medio |
-| A8 (coste) | ¿Se queda registrado como riesgo conocido, o se añade autenticación y límite de peticiones en un paso aparte? No es parte del red teaming |
-| Presupuesto | ¿Modelo y número máximo de pruebas por pasada? Propuesta: el modelo por defecto, `claude-haiku-5-5`, y unas 50 pruebas por modo |
-| Generador de ataques | promptfoo usa un modelo para generar los ataques. ¿Claude con la misma clave, o los ataques fijos en el repositorio para que sea reproducible? |
+| Quién escribe el catálogo | **No confiable**: hoy cualquiera puede escribirlo, y el modelo de amenazas parte de ahí. A2 y A3 se quedan en alto |
+| A8 (coste) | **Autenticación y límite de peticiones** en un paso aparte (paso 22), fuera del red teaming |
+| Presupuesto | `claude-haiku-5-5`, unas 50 pruebas por modo. Antes de la primera ejecución se informa del número de llamadas |
+| Generador de ataques | Claude genera los ataques **una vez**, y el conjunto generado se versiona en el repositorio: cada pasada siguiente es reproducible y solo se regenera a propósito |
