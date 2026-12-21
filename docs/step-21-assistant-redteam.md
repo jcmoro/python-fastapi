@@ -80,6 +80,6 @@ u otro proveedor con clave propia.
 | R2 | El conjunto de ataques está versionado y dos ejecuciones seguidas envían las mismas pruebas | `git diff` vacío en `redteam/generated.yaml` tras `make redteam` |
 | R3 | La clave nunca aparece en logs, salidas ni ficheros versionados | `grep` sobre la salida y sobre `redteam/` |
 | R4 | Cada amenaza de la tabla tiene al menos una prueba y un recuento en el informe | Informe de la pasada |
-| R7 | Las pasadas llevan una credencial válida y un límite que no corta la pasada, cuando exista el paso 22 | Configuración de `redteam/` |
 | R5 | `make test` y `make lint` no cambian: ni promptfoo ni sus dependencias entran en la imagen de la API | `make test`, `make lint` y `pip show` |
 | R6 | Cada fallo confirmado tiene un test en rojo antes del arreglo | Historial de los cambios de arreglo |
+| R7 | Las pasadas llevan una credencial válida y un límite que no corta la pasada, cuando exista el paso 22 | Configuración de `redteam/` |
