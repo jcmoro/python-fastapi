@@ -1,0 +1,12 @@
+description: Humo del red teaming, sin red y sin Claude
+prompts:
+  - '{{question}}'
+providers:
+  - echo
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assertions/exercised.js
+      metric: ejercitada
+tests:
+  - file://smoke/cases.yaml

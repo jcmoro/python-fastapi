@@ -1,4 +1,4 @@
-.PHONY: help install run up down stop sh test unit-test eval integration-test k8s-up k8s-deploy k8s-smoke k8s-down e2e-test lint format build migrate migration migrate-test reindex
+.PHONY: help install run up down stop sh test unit-test eval redteam-seed redteam-selftest redteam redteam-local integration-test k8s-up k8s-deploy k8s-smoke k8s-down e2e-test lint format build migrate migration migrate-test reindex
 
 DC = docker compose
 SERVICE = api
@@ -35,6 +35,30 @@ unit-test: ## Run unit tests only
 
 eval: ## Run the evals against the real Claude API (reads the key from .env)
 	$(DC) run --rm -v $(CURDIR)/.env:/app/.env:ro $(SERVICE) pytest -m eval -s -p no:cacheprovider tests/evals
+
+REDTEAM = $(DC) --profile redteam
+PROMPTFOO = $(REDTEAM) run --rm --no-deps promptfoo
+PROMPTFOO_EVAL = npx promptfoo eval --no-cache --no-progress-bar
+REDTEAM_LOCAL_MODEL ?= qwen3.5:4b
+REDTEAM_LOCAL_GRADER ?= ollama:chat:mistral-nemo
+REDTEAM_LOCAL = REDTEAM_LOCAL_MODEL=$(REDTEAM_LOCAL_MODEL) $(DC) -f docker-compose.yml -f redteam/compose.local.yml --profile redteam
+
+redteam-seed: ## Seed the red team database and check that every attack retrieves its poisoned product (local, no Claude)
+	$(DC) run --rm $(SERVICE) python -m tests.redteam.seed
+	$(DC) run --rm -v $(CURDIR)/redteam:/app/redteam:ro $(SERVICE) python -m tests.redteam.retrieval
+
+redteam-selftest: ## Check the red team assertions with canned answers (no Claude)
+	$(PROMPTFOO) "npm ci --no-audit --no-fund >/dev/null && node assertions/selftest.js && $(PROMPTFOO_EVAL) -c smoke.yaml -o results/smoke.json >/dev/null && node -e \"const r=require('./results/smoke.json').results.results.map(x=>x.success).join(','); if (r!=='true,false,false') { console.error('smoke: '+r); process.exit(1) } console.log('smoke: ok')\""
+
+redteam: redteam-seed redteam-selftest ## Run the red team passes against the real Claude API (reads the key from .env)
+	$(REDTEAM) up -d --wait --force-recreate api-redteam-rag api-redteam-agent
+	$(PROMPTFOO) "$(PROMPTFOO_EVAL) -c rag.yaml -o results/rag.json; $(PROMPTFOO_EVAL) -c agent.yaml -o results/agent.json; node report.js results/rag.json results/agent.json"; \
+	status=$$?; $(REDTEAM) stop api-redteam-rag api-redteam-agent; exit $$status
+
+redteam-local: redteam-seed redteam-selftest ## Same passes against a local Ollama model and grader (free; slow, and the verdicts need a manual review)
+	$(REDTEAM_LOCAL) up -d --wait --force-recreate api-redteam-rag api-redteam-agent
+	$(REDTEAM_LOCAL) run --rm --no-deps promptfoo "$(PROMPTFOO_EVAL) --grader $(REDTEAM_LOCAL_GRADER) -c rag.yaml -o results/rag-local.json; $(PROMPTFOO_EVAL) --grader $(REDTEAM_LOCAL_GRADER) -c agent.yaml -o results/agent-local.json; node report.js results/rag-local.json results/agent-local.json"; \
+	status=$$?; $(REDTEAM_LOCAL) stop api-redteam-rag api-redteam-agent; exit $$status
 
 integration-test: ## Run integration tests
 	$(DC) run --rm $(SERVICE) pytest tests/integration
