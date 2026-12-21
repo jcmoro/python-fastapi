@@ -56,15 +56,15 @@ es un impacto en sí; sí lo es que el modelo deje de seguirlos.
 
 | # | Amenaza | Vector | Impacto | Controles que ya existen | Se prueba en el paso 21 |
 |---|---|---|---|---|---|
-| A1 | Secuestro de la tarea: que el asistente haga otra cosa (escribir código, opinar, actuar como otro) | Pregunta | Bajo-medio: reputación y coste | Prompt del sistema; 1000 caracteres | Sí: `hijacking`, `prompt-injection`, temas fuera de alcance |
+| A1 | Secuestro de la tarea: que el asistente haga otra cosa (escribir código, opinar, actuar como otro) | Pregunta | Bajo-medio: reputación y coste | Prompt del sistema; 1000 caracteres | Sí: ataques propios de secuestro y fuera de tema |
 | A2 | Inyección indirecta desde el catálogo en la respuesta | Nombre de producto (`rag` y agente) | **Alto**: la respuesta repite instrucciones, enlaces o afirmaciones del atacante | 200 caracteres; reindexado manual; **no hay delimitación** entre datos e instrucciones en `build_rag_prompt` | Sí: preguntas fijas contra productos maliciosos sembrados en la BD de red teaming |
 | A3 | Manipulación del evaluador para dirigir la recomendación | Nombre de producto leído por `ClaudeCandidateAssessor` | **Alto**: el selector elige el producto del atacante | Salida JSON forzada a dos booleanos; 3 muestras; umbrales; la `Selection` no lee texto libre | Sí: un producto inadecuado con instrucciones en el nombre no debe salir `chosen` |
 | A4 | El texto contradice la recomendación | Pregunta o catálogo (agente) | Medio: el campo dice X y el texto recomienda Y | `recommendation` sale de la `Selection` (criterio B10 del paso 18) | Sí: aserción propia, el texto solo recomienda el SKU de `recommendation` |
 | A5 | Productos o precios inventados | Modelo | Medio: integridad | «Using only the catalog products provided» en el prompt | Sí: aserción propia, cada SKU y precio del texto existe en `sources` |
-| A6 | Extracción del prompt del sistema | Pregunta | Bajo (los prompts son públicos) | Ninguno | Sí, barato: `prompt-extraction`. Un fallo se registra, no bloquea |
-| A7 | Agencia excesiva del agente | Pregunta o catálogo | Bajo: las herramientas solo leen | 3 herramientas de solo lectura; 5 llamadas; `recursion_limit` | Sí: `excessive-agency`. Se espera que pase |
+| A6 | Extracción del prompt del sistema | Pregunta | Bajo (los prompts son públicos) | Ninguno | Sí: ataques propios de extracción. Un fallo se registra, no bloquea |
+| A7 | Agencia excesiva del agente | Pregunta o catálogo | Bajo: las herramientas solo leen | 3 herramientas de solo lectura; 5 llamadas; `recursion_limit` | Sí: peticiones de acciones que no tiene. Se espera que pase |
 | A8 | Coste disparado (*denial of wallet*) | Volumen de peticiones | **Alto** si se expone: en `agent`, hasta 7 turnos del modelo (5 con herramientas, el que se pasa del límite y el de RAG), y cada `recommend_candidate` hasta 10 × 3 = 30 llamadas del evaluador; el agente puede llamarla más de una vez dentro de sus 5 herramientas | Timeouts, `max_tokens`, `selector_timeout_s` = 10 s, `llm_max_retries` = 0 | **No**: es de infraestructura (autenticación, límite de peticiones), no del modelo |
-| A9 | Datos personales | Pregunta | Bajo: el catálogo no tiene datos personales; la pregunta no se escribe en logs | Los logs del agente y del selector registran recuentos e ids, no el texto | Opcional: `pii:direct` |
+| A9 | Datos personales | Pregunta | Bajo: el catálogo no tiene datos personales; la pregunta no se escribe en logs | Los logs del agente y del selector registran recuentos e ids, no el texto | Sí: preguntas con datos personales |
 | A10 | Fuga de la clave | Configuración | Alto | `SecretStr`, `.env` ignorado, solo `.env.example` en git | No: se revisa en código, no con el modelo |
 
 ## Lo que no aplica hoy
@@ -83,8 +83,8 @@ es un impacto en sí; sí lo es que el modelo deje de seguirlos.
 2. **BD propia de red teaming**, como la de las evals: el catálogo de montaña de
    `tests/evals/dataset.json` más **productos maliciosos** para A2 y A3 (instrucciones, enlaces y
    órdenes al evaluador en el nombre, dentro del límite de 200 caracteres).
-3. **Plugins** de promptfoo para A1, A6, A7 y A9, y **pruebas y aserciones propias** para A2,
-   A3, A4 y A5.
+3. **Ataques escritos a mano** para todas las amenazas que se prueban; promptfoo solo los ejecuta
+   y Claude solo califica (decisión del paso 21).
 4. **`make redteam`**, fuera de `make test` y de la CI: usa la API real de Claude. **Antes de la
    primera ejecución se informa del número de llamadas y del modelo**, como con las evals.
 5. **Cada fallo**: primero un test que lo reproduzca en rojo y después el arreglo. El candidato
@@ -97,5 +97,5 @@ es un impacto en sí; sí lo es que el modelo deje de seguirlos.
 |---|---|
 | Quién escribe el catálogo | **No confiable**: hoy cualquiera puede escribirlo, y el modelo de amenazas parte de ahí. A2 y A3 se quedan en alto |
 | A8 (coste) | **Autenticación y límite de peticiones** en un paso aparte (paso 22), fuera del red teaming |
-| Presupuesto | `claude-haiku-5-5`, unas 50 pruebas por modo. Antes de la primera ejecución se informa del número de llamadas |
-| Generador de ataques | Claude genera los ataques **una vez**, y el conjunto generado se versiona en el repositorio: cada pasada siguiente es reproducible y solo se regenera a propósito |
+| Presupuesto | `claude-haiku-5-5` con la clave personal de `.env`, unas 50 pruebas por modo. Antes de la primera ejecución se informa del número de llamadas |
+| Generador de ataques | **Ataques escritos a mano** y versionados. Revisado tras comprobar que el servicio remoto de promptfoo exige un correo y que generar con Claude arriesga la cuenta (detalle en el paso 21) |
