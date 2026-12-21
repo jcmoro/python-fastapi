@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Annotated
 
 from anthropic import AsyncAnthropic
-from fastapi import Depends
+from fastapi import Depends, HTTPException, Security, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from contexts.assistant.application.use_cases.ask_assistant import AskAssistant
@@ -40,6 +40,13 @@ from contexts.catalog.ui.dependencies import (
     get_get_product_use_case,
     get_list_products_use_case,
 )
+from shared.infrastructure.auth.dependencies import (
+    ASSISTANT_ASK,
+    current_principal,
+    get_assistant_rate_limiter,
+)
+from shared.infrastructure.auth.rate_limit import FixedWindowRateLimiter
+from shared.infrastructure.auth.tokens import Principal
 from shared.infrastructure.database import get_session, session_factory
 from shared.infrastructure.settings import get_settings
 
@@ -177,3 +184,17 @@ def get_index_catalog_use_case(
     document_index: Annotated[DocumentIndex, Depends(get_document_index)],
 ) -> IndexCatalog:
     return IndexCatalog(catalog_reader, embedding_client, document_index)
+
+
+async def rate_limited_asker(
+    principal: Annotated[Principal, Security(current_principal, scopes=[ASSISTANT_ASK])],
+    limiter: Annotated[FixedWindowRateLimiter, Depends(get_assistant_rate_limiter)],
+) -> Principal:
+    retry_after = limiter.hit(principal.client_id)
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many questions for this client; retry later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    return principal

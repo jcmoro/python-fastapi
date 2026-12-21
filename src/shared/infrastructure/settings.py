@@ -1,8 +1,16 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MIN_JWT_SECRET_LENGTH = 32
+
+
+class AuthClientSettings(BaseModel):
+    client_id: str = Field(..., min_length=1, description="OAuth2 client identifier.")
+    client_secret: SecretStr = Field(..., description="OAuth2 client secret.")
+    scopes: list[str] = Field(default_factory=list, description="Scopes the client may request.")
 
 
 class Settings(BaseSettings):
@@ -109,6 +117,32 @@ class Settings(BaseSettings):
         description="Number of catalog documents retrieved per question. At most 40: the "
         "HNSW index returns up to hnsw.ef_search (default 40) candidates per query.",
     )
+    jwt_secret: SecretStr | None = Field(
+        default=None,
+        description="HMAC key that signs access tokens (HS256), at least 32 characters. "
+        "Unset: the token endpoint and the protected routes answer 503.",
+    )
+    jwt_issuer: str = Field(default="catalog-api", description="Issuer (iss) of access tokens.")
+    jwt_audience: str = Field(
+        default="catalog-api", description="Audience (aud) access tokens are issued for."
+    )
+    jwt_ttl_s: int = Field(default=900, ge=60, description="Lifetime of an access token.")
+    auth_clients: list[AuthClientSettings] = Field(
+        default_factory=list,
+        description="OAuth2 clients as JSON: client_id, client_secret and scopes.",
+    )
+    assistant_rate_limit_per_minute: int = Field(
+        default=10, ge=1, description="Questions per minute and client on /assistant/ask."
+    )
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _long_enough(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None or not value.get_secret_value():
+            return None
+        if len(value.get_secret_value()) < MIN_JWT_SECRET_LENGTH:
+            raise ValueError(f"jwt_secret must be at least {MIN_JWT_SECRET_LENGTH} characters")
+        return value
 
 
 @lru_cache

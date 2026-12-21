@@ -12,7 +12,7 @@ from contexts.assistant.ui.dependencies import (
 )
 
 
-async def test_rb1_rag_mode_never_builds_the_agent() -> None:
+async def test_rb1_rag_mode_never_builds_the_agent(bearer_headers: dict[str, str]) -> None:
     get_catalog_agent.cache_clear()
     application = create_app()
     llm, embeddings, search = FakeLLMClient(), FakeEmbeddingClient(), FakeDocumentSearch()
@@ -21,7 +21,9 @@ async def test_rb1_rag_mode_never_builds_the_agent() -> None:
     application.dependency_overrides[get_document_search] = lambda: search
 
     async with AsyncClient(
-        transport=ASGITransport(app=application), base_url="http://testserver"
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+        headers=bearer_headers,
     ) as client:
         response = await client.post("/assistant/ask", json={"question": "What is a widget?"})
 

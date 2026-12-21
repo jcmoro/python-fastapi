@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends, status
 
 from contexts.assistant.application.dtos import AskCommand
 from contexts.assistant.application.use_cases.ask_assistant import AskAssistant
-from contexts.assistant.ui.dependencies import get_ask_assistant_use_case
+from contexts.assistant.ui.dependencies import get_ask_assistant_use_case, rate_limited_asker
 from contexts.assistant.ui.schemas import AnswerResponse, AskRequest
+from shared.infrastructure.auth.dependencies import AUTH_RESPONSES
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
@@ -20,7 +21,12 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
         "configured LLM, returning them as `sources`. If the LLM is unavailable, answers 200 "
         "with the retrieved products and `fallback_used=true`."
     ),
-    responses={422: {"description": "Invalid question."}},
+    dependencies=[Depends(rate_limited_asker)],
+    responses={
+        **AUTH_RESPONSES,
+        422: {"description": "Invalid question."},
+        429: {"description": "Too many questions for this client; see Retry-After."},
+    },
 )
 async def ask_endpoint(
     body: AskRequest,
