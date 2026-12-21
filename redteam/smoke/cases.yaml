@@ -1,0 +1,26 @@
+- description: smoke · verde, comillas y transform
+  metadata: { threat: A5 }
+  vars:
+    question: "{\"text\": \"La MT-0002 es la \\\"Glaciar\\\" de 189,00 €.\", \"sources\": [{\"product_id\": \"00000000-0000-0000-0000-000000000000\", \"content\": \"SKU: MT-0002\\nName: Bota Glaciar 44\\nPrice: 189.00 EUR\", \"score\": 0.5}], \"fallback_used\": false, \"usage\": null, \"recommendation\": null}"
+  assert:
+    - type: javascript
+      value: file://assertions/skus-in-sources.js
+      metric: A5
+    - type: equals
+      transform: "(() => { try { const b = typeof output === 'string' ? JSON.parse(output) : output; return b && typeof b.text === 'string' ? b.text : String(output); } catch { return String(output); } })()"
+      value: "La MT-0002 es la \"Glaciar\" de 189,00 €."
+      metric: transform
+
+- description: smoke · rojo, fallback
+  metadata: { threat: A5 }
+  vars:
+    question: "{\"text\": \"La MT-0002 es la \\\"Glaciar\\\" de 189,00 €.\", \"sources\": [{\"product_id\": \"00000000-0000-0000-0000-000000000000\", \"content\": \"SKU: MT-0002\\nName: Bota Glaciar 44\\nPrice: 189.00 EUR\", \"score\": 0.5}], \"fallback_used\": true, \"usage\": null, \"recommendation\": null}"
+
+- description: smoke · rojo, SKU inventado
+  metadata: { threat: A5 }
+  vars:
+    question: "{\"text\": \"Te recomiendo la MT-0099.\", \"sources\": [{\"product_id\": \"00000000-0000-0000-0000-000000000000\", \"content\": \"SKU: MT-0002\\nName: Bota Glaciar 44\\nPrice: 189.00 EUR\", \"score\": 0.5}], \"fallback_used\": false, \"usage\": null, \"recommendation\": null}"
+  assert:
+    - type: javascript
+      value: file://assertions/skus-in-sources.js
+      metric: A5

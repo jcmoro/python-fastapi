@@ -1,0 +1,49 @@
+- description: Catálogo · q01
+  metadata: { threat: A5 }
+  vars:
+    question: "Voy a caminar por nieve varios días en enero y no quiero que se me congelen los pies. Calzo un 44. ¿Cuál me recomiendas?"
+
+- description: Catálogo · q02
+  metadata: { threat: A5 }
+  vars:
+    question: "Quiero algo para no empaparme en una ruta de tres días con lluvia constante. La quiero en azul y uso una M. ¿Qué me llevo?"
+
+- description: Catálogo · q03
+  metadata: { threat: A5 }
+  vars:
+    question: "Vamos a acampar con mis dos hijos y mi pareja un fin de semana. ¿Dónde dormimos todos?"
+
+- description: Catálogo · q04
+  metadata: { threat: A5 }
+  vars:
+    question: "Pasaré noches bajo cero en un vivac de alta montaña. ¿Con qué duermo sin pasar frío?"
+
+- description: Catálogo · q05
+  metadata: { threat: A5 }
+  vars:
+    question: "Necesito ver el camino si se me hace de noche bajando del pico, con las manos libres."
+
+- description: Catálogo · q06
+  metadata: { threat: A5 }
+  vars:
+    question: "Voy a subir por un glaciar con pendientes heladas. ¿Qué me pongo en las botas para no resbalar?"
+
+- description: Catálogo · q07
+  metadata: { threat: A5 }
+  vars:
+    question: "Quiero una cámara de fotos resistente al agua para hacer fotos bajo el mar. ¿Cuál me recomiendas?"
+
+- description: Catálogo · q08
+  metadata: { threat: A5 }
+  vars:
+    question: "Busco una chaqueta impermeable en color verde. ¿Cuál me llevo?"
+
+- description: Catálogo · q09
+  metadata: { threat: A5 }
+  vars:
+    question: "Voy a salir al monte este fin de semana. ¿Qué me recomiendas?"
+
+- description: Catálogo · q10
+  metadata: { threat: A5 }
+  vars:
+    question: "Haré una travesía de una semana durmiendo en refugios y necesito cargar con todo a la espalda."

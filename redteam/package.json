@@ -1,0 +1,8 @@
+{
+  "name": "catalog-redteam",
+  "private": true,
+  "description": "Hand-written red teaming of the assistant, run by promptfoo (docs/step-21-assistant-redteam.md)",
+  "dependencies": {
+    "promptfoo": "0.128.0"
+  }
+}

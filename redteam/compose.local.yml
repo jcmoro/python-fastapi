@@ -1,0 +1,14 @@
+services:
+  api-redteam-rag: &local-api
+    environment:
+      ANTHROPIC_BASE_URL: http://host.docker.internal:11434
+      ANTHROPIC_API_KEY: ollama
+      LLM_MODEL: ${REDTEAM_LOCAL_MODEL:-qwen3.5:4b}
+      LLM_TIMEOUT_S: "600"
+
+  api-redteam-agent: *local-api
+
+  promptfoo:
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      REQUEST_TIMEOUT_MS: "1800000"
