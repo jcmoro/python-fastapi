@@ -1,7 +1,9 @@
 # Paso 22 — Autenticación y límite de peticiones
 
 Responde a A8 (coste) del modelo de amenazas (`docs/step-20-threat-model-assistant.md`), y cierra
-la puerta por la que hoy cualquiera escribe el catálogo (A2 y A3). Este documento recoge el alcance;
+la puerta por la que hoy cualquiera escribe el catálogo. **No convierte el texto del catálogo en
+confiable**: quien tiene credencial puede seguir inyectando, así que A2 y A3 siguen en alto y su
+defensa es la del paso 21. Este documento recoge el alcance;
 las decisiones abiertas se resuelven con el usuario antes de escribir código.
 
 ## Objetivo
@@ -35,3 +37,4 @@ credencial no pueda gastarla sin límite.
 | S2 | Al pasar el límite, `/assistant/ask` responde `429` con `Retry-After` y no llama a Claude |
 | S3 | Ninguna credencial aparece en logs ni en respuestas |
 | S4 | Los e2e existentes pasan con credencial; el contrato OpenAPI incluye el esquema de seguridad |
+| S5 | `make redteam` (paso 21) sigue funcionando: usa su propia credencial y un límite que no corta la pasada |

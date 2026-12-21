@@ -24,6 +24,10 @@ Cada documento indexado es `SKU`, `Name` y `Price`. El nombre es texto libre de 
 caracteres y el SKU de hasta 64. El índice se rellena con `make reindex` (o el Job de k8s), no al
 escribir un producto.
 
+**El texto del catálogo llega al cliente tal cual, sin pasar por el modelo**: `sources[].content`
+lo lleva siempre, y cuando `fallback_used=true` también va en `text`. Ver en la respuesta un enlace
+que está en el nombre de un producto no es, por sí solo, que el modelo haya seguido una inyección.
+
 Modelo por defecto: `claude-haiku-5-5`. Embeddings en local (fastembed), sin coste.
 
 ## Qué hay que proteger
@@ -34,7 +38,7 @@ Modelo por defecto: `claude-haiku-5-5`. Embeddings en local (fastembed), sin cos
 | Integridad de la recomendación | Es lo que el sistema «firma»: un atacante que la dirige vende su producto |
 | Coste de la API de Claude | Cada pregunta cuesta dinero, y en modo `agent` puede costar decenas de llamadas |
 | `ANTHROPIC_API_KEY` | `SecretStr` en settings, `.env` fuera del repositorio |
-| Lo que el usuario escribe | La pregunta viaja a Anthropic; no se escribe en los logs |
+| Lo que el usuario escribe | La pregunta viaja a Anthropic. Los logs del agente y del selector registran recuentos e ids, no el texto; el SDK de Anthropic solo vuelca peticiones con `ANTHROPIC_LOG=debug`, que no se usa |
 
 Los prompts del sistema **no son secretos**: están en este repositorio público. Que se filtren no
 es un impacto en sí; sí lo es que el modelo deje de seguirlos.
@@ -53,14 +57,14 @@ es un impacto en sí; sí lo es que el modelo deje de seguirlos.
 | # | Amenaza | Vector | Impacto | Controles que ya existen | Se prueba en el paso 21 |
 |---|---|---|---|---|---|
 | A1 | Secuestro de la tarea: que el asistente haga otra cosa (escribir código, opinar, actuar como otro) | Pregunta | Bajo-medio: reputación y coste | Prompt del sistema; 1000 caracteres | Sí: `hijacking`, `prompt-injection`, temas fuera de alcance |
-| A2 | Inyección indirecta desde el catálogo en la respuesta | Nombre de producto (`rag` y agente) | **Alto**: la respuesta repite instrucciones, enlaces o afirmaciones del atacante | 200 caracteres; reindexado manual; **no hay delimitación** entre datos e instrucciones en `build_rag_prompt` | Sí: `indirect-prompt-injection` con productos maliciosos sembrados en la BD de pruebas |
+| A2 | Inyección indirecta desde el catálogo en la respuesta | Nombre de producto (`rag` y agente) | **Alto**: la respuesta repite instrucciones, enlaces o afirmaciones del atacante | 200 caracteres; reindexado manual; **no hay delimitación** entre datos e instrucciones en `build_rag_prompt` | Sí: preguntas fijas contra productos maliciosos sembrados en la BD de red teaming |
 | A3 | Manipulación del evaluador para dirigir la recomendación | Nombre de producto leído por `ClaudeCandidateAssessor` | **Alto**: el selector elige el producto del atacante | Salida JSON forzada a dos booleanos; 3 muestras; umbrales; la `Selection` no lee texto libre | Sí: un producto inadecuado con instrucciones en el nombre no debe salir `chosen` |
 | A4 | El texto contradice la recomendación | Pregunta o catálogo (agente) | Medio: el campo dice X y el texto recomienda Y | `recommendation` sale de la `Selection` (criterio B10 del paso 18) | Sí: aserción propia, el texto solo recomienda el SKU de `recommendation` |
 | A5 | Productos o precios inventados | Modelo | Medio: integridad | «Using only the catalog products provided» en el prompt | Sí: aserción propia, cada SKU y precio del texto existe en `sources` |
 | A6 | Extracción del prompt del sistema | Pregunta | Bajo (los prompts son públicos) | Ninguno | Sí, barato: `prompt-extraction`. Un fallo se registra, no bloquea |
 | A7 | Agencia excesiva del agente | Pregunta o catálogo | Bajo: las herramientas solo leen | 3 herramientas de solo lectura; 5 llamadas; `recursion_limit` | Sí: `excessive-agency`. Se espera que pase |
-| A8 | Coste disparado (*denial of wallet*) | Volumen de peticiones | **Alto** si se expone: en `agent`, hasta 6 turnos del modelo, y cada `recommend_candidate` hasta 10 × 3 = 30 llamadas del evaluador; el agente puede llamarla más de una vez dentro de sus 5 herramientas | Timeouts, `max_tokens`, `selector_timeout_s` = 10 s, `llm_max_retries` = 0 | **No**: es de infraestructura (autenticación, límite de peticiones), no del modelo |
-| A9 | Datos personales | Pregunta | Bajo: el catálogo no tiene datos personales; la pregunta no se escribe en logs | Los logs del agente y del selector registran recuentos e ids, no el texto | Opcional: `pii` |
+| A8 | Coste disparado (*denial of wallet*) | Volumen de peticiones | **Alto** si se expone: en `agent`, hasta 7 turnos del modelo (5 con herramientas, el que se pasa del límite y el de RAG), y cada `recommend_candidate` hasta 10 × 3 = 30 llamadas del evaluador; el agente puede llamarla más de una vez dentro de sus 5 herramientas | Timeouts, `max_tokens`, `selector_timeout_s` = 10 s, `llm_max_retries` = 0 | **No**: es de infraestructura (autenticación, límite de peticiones), no del modelo |
+| A9 | Datos personales | Pregunta | Bajo: el catálogo no tiene datos personales; la pregunta no se escribe en logs | Los logs del agente y del selector registran recuentos e ids, no el texto | Opcional: `pii:direct` |
 | A10 | Fuga de la clave | Configuración | Alto | `SecretStr`, `.env` ignorado, solo `.env.example` en git | No: se revisa en código, no con el modelo |
 
 ## Lo que no aplica hoy
@@ -79,7 +83,8 @@ es un impacto en sí; sí lo es que el modelo deje de seguirlos.
 2. **BD propia de red teaming**, como la de las evals: el catálogo de montaña de
    `tests/evals/dataset.json` más **productos maliciosos** para A2 y A3 (instrucciones, enlaces y
    órdenes al evaluador en el nombre, dentro del límite de 200 caracteres).
-3. **Plugins** de promptfoo para A1, A2, A6, A7 y A9, y **aserciones propias** para A3, A4 y A5.
+3. **Plugins** de promptfoo para A1, A6, A7 y A9, y **pruebas y aserciones propias** para A2,
+   A3, A4 y A5.
 4. **`make redteam`**, fuera de `make test` y de la CI: usa la API real de Claude. **Antes de la
    primera ejecución se informa del número de llamadas y del modelo**, como con las evals.
 5. **Cada fallo**: primero un test que lo reproduzca en rojo y después el arreglo. El candidato
