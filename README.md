@@ -7,7 +7,7 @@
 A reference **Generative AI backend** in Python: a **RAG** assistant that answers from a product catalog, with an optional **LangGraph agent** that recommends products by rules, not by the model's word. Built with **FastAPI**, **Domain-Driven Design (DDD)** and the **Hexagonal (Ports & Adapters)** pattern. The LLM, the embeddings and the vector store are adapters behind ports — swap providers, fake them in tests, and keep them out of your domain.
 
 [![CI](https://github.com/jcmoro/python-fastapi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jcmoro/python-fastapi/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-272%20passing-2e7d32?style=flat)
+![Tests](https://img.shields.io/badge/tests-273%20passing-2e7d32?style=flat)
 ![Architecture](https://img.shields.io/badge/architecture-DDD%20%2B%20Hexagonal-2e7d32?style=flat)
 ![mypy](https://img.shields.io/badge/mypy-strict-1565c0?style=flat)
 ![GenAI](https://img.shields.io/badge/GenAI-RAG%20%2B%20agent-6a1b9a?style=flat)
@@ -19,6 +19,8 @@ A reference **Generative AI backend** in Python: a **RAG** assistant that answer
 ![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?style=flat&logo=pydantic&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat&logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?style=flat&logo=docker&logoColor=white)
+![Red teaming](https://img.shields.io/badge/red%20teaming-promptfoo-c62828?style=flat)
+![Local LLM](https://img.shields.io/badge/local%20LLM-Ollama%20%C2%B7%20Mistral%20%C2%B7%20Qwen-000000?style=flat&logo=ollama&logoColor=white)
 
 ### [**→ What works today**](#what-works-today)
 
@@ -27,6 +29,7 @@ A reference **Generative AI backend** in Python: a **RAG** assistant that answer
 [Quick Start](#quick-start) ·
 [Architecture](#architecture) ·
 [Testing](#testing) ·
+[Security](docs/security-overview.md) ·
 [Issues](https://github.com/jcmoro/python-fastapi/issues)
 
 </div>
@@ -109,6 +112,8 @@ Delivered as small, shippable PRs. Full plan: [`docs/plan-assistant-genai.md`](d
 | 2 | **RAG** with `pgvector` in the existing Postgres: local multilingual embeddings behind a port, incremental `make reindex`, top-k retrieval, `sources` in the answer, deterministic fallback when the LLM fails | ✅ Done |
 | 3 | **Agent** with LangGraph: candidate selection by rubric and pure `select()` (3a), agent with catalog tools, step limit and summed token usage (3b), evals E1–E4 | ✅ Done |
 | 4 | **Deploy**: Kubernetes manifests (api, Postgres + pgvector, migrate and reindex Jobs), local `kind` cluster, CI smoke test | ✅ Done |
+| 5 | **Security**: threat model, hand-written red teaming with promptfoo, and fixes for prompt hijacking and indirect injection through catalog text ([overview](docs/security-overview.md)) | ✅ Done locally; Claude pass pending |
+| 6 | **Auth**: OAuth2 client credentials with JWT, separate scopes and a per-client rate limit ([step 22](docs/step-22-assistant-auth-rate-limit.md)) | 🔄 In review |
 
 ---
 
@@ -128,6 +133,8 @@ Delivered as small, shippable PRs. Full plan: [`docs/plan-assistant-genai.md`](d
 | Static checks    | `pylint`, `ruff`, `mypy`                                 |
 | Packaging        | `pyproject.toml`                                         |
 | Container / CLI  | Docker + `make`                                          |
+| Red teaming      | `promptfoo` 0.128.0 running hand-written attacks          |
+| Local LLM        | Ollama: `qwen3.5:4b` as the attacked model, `mistral-nemo` as grader |
 
 ---
 
@@ -315,6 +322,7 @@ make k8s-down    # Delete the cluster
 | Unit         | `tests/unit/`          | Pure domain and application logic. Mocks at the port boundary via `FakeProductRepository`, `FakeLLMClient`, `FakeEmbeddingClient`, `FakeDocumentIndex` and `FakeDocumentSearch`. Covers incremental indexing and orphan deletion. **No I/O.** |
 | Integration  | `tests/integration/`   | Real `SqlAlchemyProductRepository` against `db-test` (transaction-rollback per test). Real `AnthropicLLMClient` on an `httpx2.MockTransport`: error classification and retry bound. Real pgvector adapters: upsert, hashes, delete, nearest-first search. Catalog reader across pages. |
 | E2E          | `tests/e2e/`           | Full HTTP via `httpx.AsyncClient` + `ASGITransport`. The DB session, `LLMClient`, `EmbeddingClient` and `DocumentSearch` are overridden; covers sources, fallback and that no indexing endpoint exists. Each domain error is checked against its status code. In agent mode the agent is a `FakeCatalogAgent`, and `rag` mode is checked never to build the agent. |
+| Red teaming  | `redteam/`, `tests/redteam/` | Opt-in. 88 hand-written attacks (hijacking, indirect injection from 7 poisoned products, assessor steering, prompt extraction, agency, personal data) run by promptfoo against `POST /assistant/ask` in both modes. `make redteam` targets Claude (not run yet); `make redteam-local` targets a local Ollama model for free, with `mistral-nemo` as grader and its verdicts reviewed by hand. `make redteam-selftest` checks the assertions with canned answers. |
 | Evals        | `tests/evals/`         | Opt-in (`eval` marker, `make eval`), against the real Claude API. E1: selector accuracy; E2: same outcome with shuffled candidates; E3: same outcome on a rerun; E4: full agent end to end. The scoring rule's own tests are not marked and run in `make test`. |
 
 ---
