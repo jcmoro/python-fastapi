@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 430" role="img" aria-label="Flujo del asistente: la pregunta del usuario y el texto del catálogo, que cualquiera puede escribir, llegan al modelo; el evaluador lee los nombres de producto y la selección determinista produce la recomendación.">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b0b0b"/></marker>
+  </defs>
+  <rect width="1040" height="430" fill="#ffffff"/>
+  <g fill="none" stroke="#0b0b0b" stroke-width="1.5" stroke-opacity="0.6" marker-end="url(#ar)">
+    <path d="M150 85H222"/>
+    <path d="M372 85H444"/>
+    <path d="M624 85H696"/>
+    <path d="M846 115V150"/>
+    <path d="M150 345H222"/>
+    <path d="M372 345H444"/>
+    <path d="M534 318V134"/>
+    <path d="M624 345H760Q846 345 846 230V218"/>
+    <path d="M624 300Q660 260 696 255"/>
+    <path d="M896 280V218"/>
+  </g>
+  <g fill="#ffffff" stroke="#0b0b0b" stroke-width="1.5">
+    <rect x="20" y="55" width="130" height="60" rx="8" stroke-dasharray="5 4"/>
+    <rect x="222" y="55" width="150" height="60" rx="8"/>
+    <rect x="444" y="40" width="180" height="94" rx="8"/>
+    <rect x="696" y="55" width="260" height="60" rx="8"/>
+    <rect x="760" y="150" width="196" height="68" rx="8"/>
+    <rect x="696" y="230" width="130" height="64" rx="8"/>
+    <rect x="836" y="280" width="120" height="50" rx="8"/>
+    <rect x="20" y="315" width="130" height="60" rx="8" stroke-dasharray="5 4"/>
+    <rect x="222" y="315" width="150" height="60" rx="8"/>
+    <rect x="444" y="318" width="180" height="56" rx="8"/>
+  </g>
+  <g font-family="Inter, Arial, sans-serif" font-size="13" fill="#0b0b0b" text-anchor="middle">
+    <text x="85" y="81" font-weight="700">Usuario</text><text x="85" y="100">sin autenticar</text>
+    <text x="297" y="81" font-weight="700">/assistant/ask</text><text x="297" y="100">sin límite</text>
+    <text x="534" y="62" font-weight="700">Prompt RAG / Agente</text><text x="534" y="82">catálogo como datos (#20)</text><text x="534" y="100">agente solo catálogo (#19)</text><text x="534" y="118">3 herramientas · máx. 5</text>
+    <text x="826" y="81" font-weight="700">Claude</text><text x="826" y="100">claude-haiku-5-5 · clave en .env</text>
+    <text x="858" y="178" font-weight="700">Respuesta</text><text x="858" y="198">text · sources</text>
+    <text x="761" y="256" font-weight="700">Evaluador</text><text x="761" y="276">JSON · 3 muestras</text>
+    <text x="896" y="302" font-weight="700">Selection</text><text x="896" y="320">determinista</text>
+    <text x="85" y="341" font-weight="700">Cualquiera</text><text x="85" y="360">sin autenticar</text>
+    <text x="297" y="341" font-weight="700">API del catálogo</text><text x="297" y="360">nombre ≤ 200 car.</text>
+    <text x="534" y="342" font-weight="700">Índice pgvector</text><text x="534" y="361">SKU · nombre · precio</text>
+  </g>
+  <g font-family="Inter, Arial, sans-serif" font-size="12" fill="#333333">
+    <text x="186" y="74" text-anchor="middle">pregunta</text>
+    <text x="408" y="74" text-anchor="middle">embebe</text>
+    <text x="660" y="74" text-anchor="middle">envía</text>
+    <text x="856" y="138">text</text>
+    <text x="186" y="303" text-anchor="middle">POST /products</text>
+    <text x="408" y="303" text-anchor="middle">make reindex</text>
+    <text x="544" y="230">top-k al contexto</text>
+    <text x="660" y="334">sources: tal cual</text>
+    <text x="600" y="268" text-anchor="end">nombre del producto</text>
+    <text x="906" y="256">recommendation</text>
+  </g>
+</svg>
