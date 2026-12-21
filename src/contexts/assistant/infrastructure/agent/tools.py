@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from anthropic.types import ToolParam
 
 from contexts.assistant.application.dtos import CandidateDTO
+from contexts.assistant.application.use_cases.ask_assistant import catalog_block
 from contexts.assistant.application.use_cases.recommend_candidate import RecommendCandidate
 from contexts.assistant.domain.agent import AgentRecommendation
 from contexts.assistant.domain.candidate import Candidate
@@ -70,7 +71,7 @@ def build_tools(
         hits = await document_search.search(embedding, rag_top_k)
         if not hits:
             return ToolOutcome(text="No catalog products match.")
-        return ToolOutcome(text="\n".join(_line(hit) for hit in hits), retrieved=tuple(hits))
+        return ToolOutcome(text=catalog_block(hit.content for hit in hits), retrieved=tuple(hits))
 
     async def get_product_by_sku(
         tool_input: Mapping[str, object], context: ToolContext
@@ -81,7 +82,7 @@ def build_tools(
         product = await document_search.find_by_sku(sku.strip(), context.question_embedding)
         if product is None:
             return ToolOutcome(text=f"No catalog product has SKU {sku.strip()}.")
-        return ToolOutcome(text=product.content, retrieved=(product,))
+        return ToolOutcome(text=catalog_block([product.content]), retrieved=(product,))
 
     async def recommend(_: Mapping[str, object], context: ToolContext) -> ToolOutcome:
         hits = await document_search.search(context.question_embedding, selector_top_n)
@@ -92,9 +93,9 @@ def build_tools(
         )
         if result.reason is SelectionReason.CHOSEN:
             chosen = next(c for c in result.candidates if c.product_id == result.product_id)
-            text = f"Recommended: {_summary(chosen)}."
+            text = f"Recommended:\n{catalog_block([_summary(chosen)])}"
         else:
-            listed = "\n".join(f"- {_summary(c)}" for c in result.candidates)
+            listed = catalog_block(_summary(c) for c in result.candidates)
             text = f"No clear recommendation ({result.reason.value}). Candidates:\n{listed}"
         return ToolOutcome(text=text, retrieved=tuple(hits), recommendation=recommendation)
 
@@ -145,10 +146,6 @@ def _candidate(hit: RetrievedDocument) -> Candidate | None:
         content=hit.content,
         retrieval_score=hit.score,
     )
-
-
-def _line(hit: RetrievedDocument) -> str:
-    return "- " + hit.content.replace("\n", " | ")
 
 
 def _summary(candidate: CandidateDTO) -> str:
