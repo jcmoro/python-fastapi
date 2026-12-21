@@ -25,7 +25,7 @@ ClientFactory = Callable[..., AsyncClient]
 
 
 @pytest_asyncio.fixture
-async def client_with() -> AsyncIterator[ClientFactory]:
+async def client_with(bearer_headers: dict[str, str]) -> AsyncIterator[ClientFactory]:
     clients: list[AsyncClient] = []
 
     def _factory(
@@ -37,7 +37,11 @@ async def client_with() -> AsyncIterator[ClientFactory]:
         application.dependency_overrides[get_llm_client] = lambda: llm_client
         application.dependency_overrides[get_embedding_client] = lambda: embedding_client
         application.dependency_overrides[get_document_search] = lambda: document_search
-        client = AsyncClient(transport=ASGITransport(app=application), base_url="http://testserver")
+        client = AsyncClient(
+            transport=ASGITransport(app=application),
+            base_url="http://testserver",
+            headers=bearer_headers,
+        )
         clients.append(client)
         return client
 

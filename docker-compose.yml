@@ -17,6 +17,8 @@ services:
       LOG_LEVEL: DEBUG
       DATABASE_URL: postgresql+asyncpg://catalog:catalog@db:5432/catalog
       TEST_DATABASE_URL: postgresql+asyncpg://catalog:catalog@db-test:5432/catalog_test
+      JWT_SECRET: ${JWT_SECRET:-}
+      AUTH_CLIENTS: ${AUTH_CLIENTS:-[]}
     depends_on:
       db:
         condition: service_healthy
@@ -70,6 +72,10 @@ services:
       DATABASE_URL: postgresql+asyncpg://catalog:catalog@db-test:5432/catalog_redteam
       TEST_DATABASE_URL: postgresql+asyncpg://catalog:catalog@db-test:5432/catalog_test
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      JWT_SECRET: redteam-local-signing-key-only-for-the-isolated-red-team-db
+      JWT_TTL_S: "86400"
+      AUTH_CLIENTS: '[{"client_id": "redteam", "client_secret": "redteam-local-secret", "scopes": ["assistant:ask"]}]'
+      ASSISTANT_RATE_LIMIT_PER_MINUTE: "100000"
       ASSISTANT_MODE: rag
     depends_on:
       db-test:
@@ -103,6 +109,8 @@ services:
       PROMPTFOO_DISABLE_SHARING: "true"
       PROMPTFOO_CACHE_ENABLED: "false"
       PROMPTFOO_FAILED_TEST_EXIT_CODE: "0"
+      REDTEAM_CLIENT_ID: redteam
+      REDTEAM_CLIENT_SECRET: redteam-local-secret
     entrypoint: ["sh", "-c"]
 
 volumes:

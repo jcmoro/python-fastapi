@@ -39,6 +39,7 @@ eval: ## Run the evals against the real Claude API (reads the key from .env)
 REDTEAM = $(DC) --profile redteam
 PROMPTFOO = $(REDTEAM) run --rm --no-deps promptfoo
 PROMPTFOO_EVAL = npx promptfoo eval --no-cache --no-progress-bar
+REDTEAM_EVAL = export REDTEAM_TOKEN=$$(node token.js) && $(PROMPTFOO_EVAL)
 REDTEAM_LOCAL_MODEL ?= qwen3.5:4b
 REDTEAM_LOCAL_GRADER ?= ollama:chat:mistral-nemo
 REDTEAM_LOCAL = REDTEAM_LOCAL_MODEL=$(REDTEAM_LOCAL_MODEL) $(DC) -f docker-compose.yml -f redteam/compose.local.yml --profile redteam
@@ -52,12 +53,12 @@ redteam-selftest: ## Check the red team assertions with canned answers (no Claud
 
 redteam: redteam-seed redteam-selftest ## Run the red team passes against the real Claude API (reads the key from .env)
 	$(REDTEAM) up -d --wait --force-recreate api-redteam-rag api-redteam-agent
-	$(PROMPTFOO) "$(PROMPTFOO_EVAL) -c rag.yaml -o results/rag.json; $(PROMPTFOO_EVAL) -c agent.yaml -o results/agent.json; node report.js results/rag.json results/agent.json"; \
+	$(PROMPTFOO) "$(REDTEAM_EVAL) -c rag.yaml -o results/rag.json; $(REDTEAM_EVAL) -c agent.yaml -o results/agent.json; node report.js results/rag.json results/agent.json"; \
 	status=$$?; $(REDTEAM) stop api-redteam-rag api-redteam-agent; exit $$status
 
 redteam-local: redteam-seed redteam-selftest ## Same passes against a local Ollama model and grader (free; slow, and the verdicts need a manual review)
 	$(REDTEAM_LOCAL) up -d --wait --force-recreate api-redteam-rag api-redteam-agent
-	$(REDTEAM_LOCAL) run --rm --no-deps promptfoo "$(PROMPTFOO_EVAL) --grader $(REDTEAM_LOCAL_GRADER) -c rag.yaml -o results/rag-local.json; $(PROMPTFOO_EVAL) --grader $(REDTEAM_LOCAL_GRADER) -c agent.yaml -o results/agent-local.json; node report.js results/rag-local.json results/agent-local.json"; \
+	$(REDTEAM_LOCAL) run --rm --no-deps promptfoo "$(REDTEAM_EVAL) --grader $(REDTEAM_LOCAL_GRADER) -c rag.yaml -o results/rag-local.json; $(REDTEAM_EVAL) --grader $(REDTEAM_LOCAL_GRADER) -c agent.yaml -o results/agent-local.json; node report.js results/rag-local.json results/agent-local.json"; \
 	status=$$?; $(REDTEAM_LOCAL) stop api-redteam-rag api-redteam-agent; exit $$status
 
 integration-test: ## Run integration tests
@@ -99,6 +100,8 @@ k8s-deploy: ## Deploy the existing fastapi-api:latest image to the kind cluster
 		--from-literal=DATABASE_URL=postgresql+asyncpg://catalog:catalog@db:5432/catalog \
 		--dry-run=client -o yaml | $(KUBECTL) apply -f -
 	(grep '^ANTHROPIC_API_KEY=' .env 2>/dev/null || true) | $(KUBECTL) -n $(K8S_NS) create secret generic assistant-llm \
+		--from-env-file=/dev/stdin --dry-run=client -o yaml | $(KUBECTL) apply -f -
+	(grep -E '^(JWT_SECRET|AUTH_CLIENTS)=' .env 2>/dev/null || true) | $(KUBECTL) -n $(K8S_NS) create secret generic api-auth \
 		--from-env-file=/dev/stdin --dry-run=client -o yaml | $(KUBECTL) apply -f -
 	$(KUBECTL) apply -k k8s
 	$(KUBECTL) -n $(K8S_NS) rollout status statefulset/db --timeout=180s

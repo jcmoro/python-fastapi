@@ -45,7 +45,7 @@ def _result(recommendation: AgentRecommendation | None) -> AgentResult:
 
 
 @pytest_asyncio.fixture
-async def agent_client() -> AsyncIterator[ClientFactory]:
+async def agent_client(bearer_headers: dict[str, str]) -> AsyncIterator[ClientFactory]:
     clients: list[AsyncClient] = []
 
     def _factory(agent: FakeCatalogAgent) -> AsyncClient:
@@ -55,7 +55,11 @@ async def agent_client() -> AsyncIterator[ClientFactory]:
         application.dependency_overrides[get_llm_client] = lambda: llm
         application.dependency_overrides[get_embedding_client] = lambda: embeddings
         application.dependency_overrides[get_document_search] = lambda: search
-        client = AsyncClient(transport=ASGITransport(app=application), base_url="http://testserver")
+        client = AsyncClient(
+            transport=ASGITransport(app=application),
+            base_url="http://testserver",
+            headers=bearer_headers,
+        )
         clients.append(client)
         return client
 

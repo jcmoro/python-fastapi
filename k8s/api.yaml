@@ -36,6 +36,9 @@ spec:
             - secretRef:
                 name: assistant-llm
                 optional: true
+            - secretRef:
+                name: api-auth
+                optional: true
           env:
             - name: DATABASE_URL
               valueFrom:

@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Security, status
 
 from contexts.catalog.application.dtos import (
     CreateProductCommand,
@@ -21,8 +21,11 @@ from contexts.catalog.ui.dependencies import (
     get_update_product_use_case,
 )
 from contexts.catalog.ui.schemas import ProductCreate, ProductResponse, ProductUpdate
+from shared.infrastructure.auth.dependencies import AUTH_RESPONSES, CATALOG_WRITE, current_principal
 
 router = APIRouter(prefix="/products", tags=["catalog"])
+
+CATALOG_WRITER = [Security(current_principal, scopes=[CATALOG_WRITE])]
 
 
 @router.post(
@@ -31,7 +34,9 @@ router = APIRouter(prefix="/products", tags=["catalog"])
     status_code=status.HTTP_201_CREATED,
     summary="Create a product",
     description="Creates a new product. Returns 409 if the SKU already exists.",
+    dependencies=CATALOG_WRITER,
     responses={
+        **AUTH_RESPONSES,
         409: {"description": "A product with the same SKU already exists."},
         422: {"description": "Invalid product fields."},
     },
@@ -88,7 +93,9 @@ async def get_product_endpoint(
     status_code=status.HTTP_200_OK,
     summary="Update a product",
     description="Partially updates a product. SKU is immutable.",
+    dependencies=CATALOG_WRITER,
     responses={
+        **AUTH_RESPONSES,
         404: {"description": "Product not found."},
         422: {"description": "Invalid product fields."},
     },
@@ -113,7 +120,8 @@ async def update_product_endpoint(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete a product",
     description="Removes a product. 404 if it doesn't exist.",
-    responses={404: {"description": "Product not found."}},
+    dependencies=CATALOG_WRITER,
+    responses={**AUTH_RESPONSES, 404: {"description": "Product not found."}},
 )
 async def delete_product_endpoint(
     product_id: UUID,
