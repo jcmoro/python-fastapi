@@ -39,7 +39,7 @@ eval: ## Run the evals against the real Claude API (reads the key from .env)
 REDTEAM = $(DC) --profile redteam
 PROMPTFOO = $(REDTEAM) run --rm --no-deps promptfoo
 PROMPTFOO_EVAL = npx promptfoo eval --no-cache --no-progress-bar
-REDTEAM_EVAL = export REDTEAM_TOKEN=$$(node token.js) && $(PROMPTFOO_EVAL)
+REDTEAM_EVAL = REDTEAM_TOKEN=\$$(node token.js) || exit 1; export REDTEAM_TOKEN && $(PROMPTFOO_EVAL)
 REDTEAM_LOCAL_MODEL ?= qwen3.5:4b
 REDTEAM_LOCAL_GRADER ?= ollama:chat:mistral-nemo
 REDTEAM_LOCAL = REDTEAM_LOCAL_MODEL=$(REDTEAM_LOCAL_MODEL) $(DC) -f docker-compose.yml -f redteam/compose.local.yml --profile redteam
