@@ -113,7 +113,7 @@ Delivered as small, shippable PRs. Full plan: [`docs/plan-assistant-genai.md`](d
 | 3 | **Agent** with LangGraph: candidate selection by rubric and pure `select()` (3a), agent with catalog tools, step limit and summed token usage (3b), evals E1–E4 | ✅ Done |
 | 4 | **Deploy**: Kubernetes manifests (api, Postgres + pgvector, migrate and reindex Jobs), local `kind` cluster, CI smoke test | ✅ Done |
 | 5 | **Security**: threat model, hand-written red teaming with promptfoo, and fixes for prompt hijacking and indirect injection through catalog text ([overview](docs/security-overview.md)) | ✅ Done locally; Claude pass pending |
-| 6 | **Auth**: OAuth2 client credentials with JWT, separate scopes and a per-client rate limit ([step 22](docs/step-22-assistant-auth-rate-limit.md)) | 🔄 In review |
+| 6 | **Auth**: OAuth2 client credentials with JWT, separate scopes and a per-client rate limit ([step 22](docs/step-22-assistant-auth-rate-limit.md)) | ✅ Done |
 
 ---
 
