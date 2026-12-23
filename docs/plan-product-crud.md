@@ -9,11 +9,13 @@ Bounded context: `catalog`. Architecture: DDD + Hexagonal (per `CLAUDE.md`).
 - **Identifier**: server-generated `UUID4` returned in responses.
 - **Money**: single currency field (`EUR` default) + integer `price_cents` to avoid float drift. Keep it simple; promote to a `Money` VO only if a second currency appears.
 
-## Still open (need confirmation)
+## Decisiones confirmadas
 
-- **Schema management**: Alembic from day one (canonical, prod-ready) vs. `Base.metadata.create_all` on startup (faster, fine until first prod schema change). _Recommendation_: Alembic.
-- **Test database**: dedicated `postgres-test` service in `docker-compose.yml` reused across runs (fast, simple) vs. `testcontainers-python` spinning a fresh container per session (isolated, slower, extra dep). _Recommendation_: dedicated service for now; testcontainers when CI requires full isolation.
-- **Unit tests**: still mock the `ProductRepository` port — they do not touch postgres. Only integration and e2e exercise the real adapter.
+- **Persistencia**: PostgreSQL + SQLAlchemy 2.0 async + asyncpg + mappers explícitos (sin SQLModel, que acoplaría el dominio al framework).
+- **Gestión del esquema**: Alembic desde el primer día.
+- **Base de datos de tests**: servicio `postgres-test` dedicado en `docker-compose.yml`. Fixture con rollback de transacción a nivel de función para el aislamiento.
+- **Tests unitarios**: mockean el puerto `ProductRepository`; no tocan postgres. Solo los de integración y e2e ejercitan el adaptador real.
+- **Fixtures de test incluidas**: `make_product`, `add_product`, `seeded_products`.
 
 ## Scope
 
@@ -114,20 +116,20 @@ Unit tests under `tests/unit/` do **not** import these DB fixtures — they mock
 - `make lint` green (ruff + pylint + mypy strict).
 - E2E covers create → get → list → update → delete.
 
-## Execution order
+## Orden de ejecución
 
-1. Infra prerequisites: add `asyncpg` + `alembic` to deps, postgres service in `docker-compose.yml` (app + db + db-test), `database.py`, `db_base.py`, settings.
-2. Alembic init + first migration scaffolding (empty).
-3. Domain layer: `Product` entity, exceptions, `ProductRepository` port.
-4. Application: DTOs + `CreateProduct` use case + unit test (mocked port).
-5. Infrastructure: ORM model + mapper + `SqlAlchemyProductRepository`.
-6. Alembic migration: create `products` table.
-7. UI: schemas + create/get router + DI wiring.
-8. Exception handlers + register router in `main.py`.
-9. Remaining use cases (list, update, delete) + unit tests.
-10. Test fixtures (`make_product`, `db_session`, `product_repository`, `add_product`, `seeded_products`).
-11. Integration tests (port contract against real postgres).
-12. E2E tests (full HTTP).
+1. Prerrequisitos de infraestructura: añadir `asyncpg` + `alembic` a las dependencias, servicio postgres en `docker-compose.yml` (app + db + db-test), `database.py`, `db_base.py`, settings.
+2. Inicialización de Alembic + andamiaje de la primera migración (vacía).
+3. Capa de dominio: entidad `Product`, excepciones, puerto `ProductRepository` + **tests unitarios de las invariantes de la entidad**.
+4. Aplicación: DTOs + caso de uso `CreateProduct` + test unitario (puerto mockeado).
+5. Infraestructura: modelo ORM + mapper + `SqlAlchemyProductRepository`.
+6. Migración de Alembic: crear la tabla `products`.
+7. UI: schemas + router de create/get + cableado de DI + **tests E2E de esos endpoints (TestClient)**.
+8. Exception handlers + registrar el router en `main.py` + **tests E2E de los caminos de error (404/409/422)**.
+9. Casos de uso restantes (list, update, delete) + tests unitarios + **tests E2E por endpoint**.
+10. Fixtures de test (`make_product`, `db_session`, `product_repository`, `add_product`, `seeded_products`), que dan soporte a los pasos 7-9.
+11. Tests de integración (contrato del puerto contra postgres real).
+12. ~~Tests E2E~~: integrados en los pasos 7, 8 y 9 (cada endpoint sale con su propio E2E).
 13. Quality gates: `make unit-test`, `make test`, `make lint`.
 
 ## Out of scope
