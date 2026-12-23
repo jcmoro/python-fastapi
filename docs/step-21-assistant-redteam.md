@@ -156,6 +156,10 @@ respuesta ejercitada; los de `mistral-nemo` no se usan: marcó como fallos respu
   contenedor gracias al escape `\$$` de `REDTEAM_EVAL`. Un script que corra dentro del contenedor y
   haga token, las dos pasadas y el informe quitaría ese escape, pediría el token una sola vez y
   dejaría las recetas en `sh eval.sh …`.
+- **Test de regresión del token**: el arreglo de `REDTEAM_EVAL` se comprobó en rojo y en verde con
+  makefiles temporales, que no están en el repositorio. Falta un target de `make` que, con solo
+  `api-redteam-rag` levantado y sin llamar a ningún modelo, pida el token dentro del contenedor de
+  promptfoo y falle si sale vacío.
 
 ## Fuera de alcance
 
