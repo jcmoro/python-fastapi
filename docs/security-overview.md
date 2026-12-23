@@ -64,4 +64,3 @@ con un modelo de 4B: los resultados orientan, no sustituyen la pasada con Haiku.
 ## Lo que queda
 
 - Confirmar los arreglos y RT-0004 con `make redteam` contra Haiku.
-- El paso 22 (autenticación y límite de peticiones), con cuatro decisiones abiertas.
