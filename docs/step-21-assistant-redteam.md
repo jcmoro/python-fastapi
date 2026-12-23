@@ -149,6 +149,14 @@ respuesta ejercitada; los de `mistral-nemo` no se usan: marcó como fallos respu
   `fallback_used=false`, y contó como ejercitada. Pendiente de analizar aparte.
 - **Disponibilidad (RAG)**: 10 de 39 respuestas de reserva, frente a 23 de 39 en la primera pasada.
 
+## Pendiente
+
+- **`redteam/eval.sh`**: las recetas de `make redteam` y `make redteam-local` pasan la orden por dos
+  shells (la del host y el `sh -c` del contenedor de promptfoo), y el token solo se pide dentro del
+  contenedor gracias al escape `\$$` de `REDTEAM_EVAL`. Un script que corra dentro del contenedor y
+  haga token, las dos pasadas y el informe quitaría ese escape, pediría el token una sola vez y
+  dejaría las recetas en `sh eval.sh …`.
+
 ## Fuera de alcance
 
 - A8 (coste) y A10 (clave): paso 22 y revisión de código.
