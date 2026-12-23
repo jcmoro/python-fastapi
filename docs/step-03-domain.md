@@ -28,21 +28,21 @@ Son responsabilidad de la capa de dominio. El mapeo a HTTP vive en `shared/infra
 
 ### `src/contexts/catalog/domain/ports/product_repository.py`
 
-Port abstracto que define el contrato que todo adaptador de persistencia debe implementar.
+Puerto abstracto que define el contrato que todo adaptador de persistencia debe implementar.
 
 - **Abstracto puro** — `ABC` + `@abstractmethod`. Sin implementaciones por defecto; los adaptadores son dueños completos del comportamiento.
 - **Todo asíncrono** — cada método devuelve una corrutina. Obliga a los adaptadores a comprometerse con una implementación no bloqueante.
 - **Seis operaciones**: `add`, `get`, `list`, `update`, `delete`, `exists_sku`.
-  - `get` devuelve `Product | None` (sin excepción en el port — el caso de uso decide si un fallo de búsqueda es `ProductNotFoundError`). Mantiene el port honesto respecto a la semántica de repositorio.
+  - `get` devuelve `Product | None` (sin excepción en el puerto — el caso de uso decide si un fallo de búsqueda es `ProductNotFoundError`). Mantiene el puerto honesto respecto a la semántica de repositorio.
   - `exists_sku` es un método explícito en lugar de obligar a cada adaptador a escribir `await get_by_sku(sku) is not None`. Los adaptadores pueden implementarlo como `SELECT 1 ... LIMIT 1` por eficiencia.
-  - `list` recibe `limit` y `offset` como keyword-only — la paginación es asunto del port; la ordenación y el filtrado se aplazan hasta que hagan falta.
+  - `list` recibe `limit` y `offset` como keyword-only — la paginación es asunto del puerto; la ordenación y el filtrado se aplazan hasta que hagan falta.
 
 ## Por qué esta forma
 
 - **Congelada + factoría**: la factoría es la única forma de acuñar productos nuevos; el constructor es para reconstituir (p. ej., desde la BD). Saca de la propia entidad la pregunta «¿es la primera vez que vemos esta entidad?».
 - **Todavía sin primitive obsession**: `sku`, `currency`, etc. son `str` en lugar de value objects dedicados. El plan los promueve solo cuando se agrupe comportamiento a su alrededor. Tres líneas de validación en `_validate_*` está bien.
 - **`price_cents: int`**: entero, no `Decimal` ni `float`. Evita la deriva de los flotantes. Un futuro VO `Money` puede envolver `(price_cents, currency)` si la aritmética multimoneda llega a ser necesaria.
-- **El port devuelve `Product | None`, no un `Product` que lance `ProductNotFoundError`**: separación de responsabilidades. El port informa de hechos («aquí no hay nada»); el caso de uso decide si ese hecho es un error.
+- **El puerto devuelve `Product | None`, no un `Product` que lance `ProductNotFoundError`**: separación de responsabilidades. El puerto informa de hechos («aquí no hay nada»); el caso de uso decide si ese hecho es un error.
 - **`exists_sku` separado de `get`**: los casos de uso de escritura necesitan una comprobación de existencia barata; obligarles a cargar el registro entero es un desperdicio y mezcla dos intenciones.
 
 ## Ajuste de configuración de Pylint

@@ -1,6 +1,6 @@
 # Paso 9 — `ListProducts`, `UpdateProduct`, `DeleteProduct` + tests + E2E
 
-Cierra el CRUD del catálogo. Añade los tres casos de uso que faltan, su superficie en la UI, la fixture `seeded_products` y una cobertura completa unitaria + E2E. Tras este paso, el vertical slice del catálogo tiene todas sus funcionalidades.
+Cierra el CRUD del catálogo. Añade los tres casos de uso que faltan, su superficie en la UI, la fixture `seeded_products` y una cobertura completa unitaria + E2E. Tras este paso, el corte vertical del catálogo tiene todas sus funcionalidades.
 
 ## Qué se ha añadido
 
@@ -13,7 +13,7 @@ Dos nuevos contenedores inmutables junto a `CreateProductCommand`:
 
 ### Casos de uso
 
-- **`use_cases/list_products.py`** — una sola llamada al port, mapea los resultados mediante `ProductDTO.from_entity`. Sin filtrado ni recuento: `len()` es otra cuestión; solo entregamos paginación.
+- **`use_cases/list_products.py`** — una sola llamada al puerto, mapea los resultados mediante `ProductDTO.from_entity`. Sin filtrado ni recuento: `len()` es otra cuestión; solo entregamos paginación.
 - **`use_cases/update_product.py`** — primero obtiene, lanza `ProductNotFoundError` si no existe, construye una nueva entidad con `Product.with_changes(...)` (que vuelve a ejecutar las invariantes) y persiste. Devuelve el DTO actualizado para que el router pueda devolver el nuevo estado.
 - **`use_cases/delete_product.py`** — primero obtiene, para distinguir «no existía» (404) de «borrado con éxito». El `delete` del repositorio no hace nada con ids inexistentes; este caso de uso añade la comprobación explícita de existencia para que la ruta de error sea observable para quien llama.
 

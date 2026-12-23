@@ -49,7 +49,7 @@ Se coloca antes de `include_router(...)` por claridad, aunque FastAPI registra l
 
 ### `tests/e2e/test_products.py`
 
-Se añadieron dos casos más a `TestGetProduct` y una nueva clase `TestErrorPaths`. Seis tests nuevos en total:
+Se añadieron dos casos más a `TestGetProduct` y una nueva clase `TestErrorPaths`. Siete tests nuevos en total:
 
 - **`test_returns_404_when_product_missing`**: `GET /products/{random-uuid}` → 404, el cuerpo contiene el id que falta.
 - **`test_returns_422_for_malformed_uuid`**: la validación de path params de FastAPI actúa antes de la cadena de handlers.

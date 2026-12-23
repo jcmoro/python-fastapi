@@ -20,7 +20,7 @@ Ambas son `@dataclass(frozen=True, slots=True)`:
 
 El caso de uso `CreateProduct`. Una clase, un método:
 
-- **El constructor recibe un `ProductRepository`** — el port abstracto. El caso de uso no sabe si está hablando con postgres, con algo en memoria o con un fake.
+- **El constructor recibe un `ProductRepository`** — el puerto abstracto. El caso de uso no sabe si está hablando con postgres, con algo en memoria o con un fake.
 - **`execute(command)`** — orquestación en tres pasos:
   1. Comprueba la unicidad con `exists_sku` (consulta barata — los adaptadores pueden implementarla como `SELECT 1 ... LIMIT 1`). Si ya existe → `DuplicateSkuError`.
   2. Construye un `Product` con `Product.create(...)`. Aquí se ejecutan las invariantes de dominio; una entrada mala → `InvalidProductError`.
@@ -32,7 +32,7 @@ El caso de uso **no captura excepciones de dominio**. Se propagan hasta la front
 
 `tests/unit/contexts/catalog/application/conftest.py` — infraestructura de test compartida:
 
-- **`FakeProductRepository`** — implementación en memoria (`dict[UUID, Product]`) del port `ProductRepository`. Con comportamiento realista: los tests comprueban el estado real del repositorio, no recuentos de llamadas a mocks.
+- **`FakeProductRepository`** — implementación en memoria (`dict[UUID, Product]`) del puerto `ProductRepository`. Con comportamiento realista: los tests comprueban el estado real del repositorio, no recuentos de llamadas a mocks.
 - **Fixture `repository`** — un fake nuevo por test.
 
 `tests/unit/contexts/catalog/application/test_create_product.py` — cinco tests:
@@ -47,12 +47,12 @@ Los tests usan el **repositorio fake** en lugar de `AsyncMock`. Motivos:
 - Mockear `exists_sku` para que devuelva `False` y `add` para que no haga nada prueba **lo que hace el caso de uso**, no si el resultado es correcto. Comportamiento > implementación.
 - Reutilizable en los próximos casos de uso `Get`, `List`, `Update`, `Delete` (paso 9) — un solo fake los cubre todos.
 
-El fake **mockea en la frontera del port** (según `CLAUDE.md`), nunca dentro del dominio.
+El fake **mockea en la frontera del puerto** (según `CLAUDE.md`), nunca dentro del dominio.
 
 ## Por qué esta forma
 
-- **El port como parámetro de DI, no como singleton a nivel de módulo** — cada test instancia su propio caso de uso con su propio fake. En producción se cablea en `ui/dependencies.py` (paso 7) mediante `Depends` de FastAPI.
-- **El caso de uso es una clase, no una función** — da un sitio donde recibir dependencias. Con varios ports (p. ej., un futuro `EventBus`), el constructor sigue siendo la costura.
+- **El puerto como parámetro de DI, no como singleton a nivel de módulo** — cada test instancia su propio caso de uso con su propio fake. En producción se cablea en `ui/dependencies.py` (paso 7) mediante `Depends` de FastAPI.
+- **El caso de uso es una clase, no una función** — da un sitio donde recibir dependencias. Con varios puertos (p. ej., un futuro `EventBus`), el constructor sigue siendo la costura.
 - **DTO ≠ entidad aunque ahora mismo se parezcan** — en cuanto un campo de la UI se aparte de una invariante de dominio (p. ej., un `display_price` calculado), el DTO lo absorbe sin que la entidad se entere. Mantenerlos separados desde el primer día evita una separación dolorosa más adelante.
 - **Objeto comando en lugar de argumentos del método** — `execute(command)` hace la petición explícita y serializable. Más fácil de registrar en logs, encolar o reproducir que una llamada con varios argumentos.
 
@@ -67,7 +67,7 @@ Se añadió `"duplicate-code"` a la lista de desactivados en `pyproject.toml`. E
 
 ## Qué NO hace todavía
 
-- Sin adaptador SQLAlchemy que implemente el port (paso 5).
+- Sin adaptador SQLAlchemy que implemente el puerto (paso 5).
 - Sin endpoint HTTP que llame a este caso de uso (paso 7).
 - Sin mapeo de excepción → HTTP (paso 8).
 - Todavía sin otros casos de uso (`Get`, `List`, `Update`, `Delete` — paso 9).

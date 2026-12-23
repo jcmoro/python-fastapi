@@ -14,7 +14,7 @@ Bounded context: `catalog`. Architecture: DDD + Hexagonal (per `CLAUDE.md`).
 - **Persistencia**: PostgreSQL + SQLAlchemy 2.0 async + asyncpg + mappers explícitos (sin SQLModel, que acoplaría el dominio al framework).
 - **Gestión del esquema**: Alembic desde el primer día.
 - **Base de datos de tests**: servicio `postgres-test` dedicado en `docker-compose.yml`. Fixture con rollback de transacción a nivel de función para el aislamiento.
-- **Tests unitarios**: mockean el port `ProductRepository`; no tocan postgres. Solo los de integración y e2e ejercitan el adapter real.
+- **Tests unitarios**: mockean el puerto `ProductRepository`; no tocan postgres. Solo los de integración y e2e ejercitan el adaptador real.
 - **Fixtures de test incluidas**: `make_product`, `add_product`, `seeded_products`.
 
 ## Scope
@@ -120,15 +120,15 @@ Unit tests under `tests/unit/` do **not** import these DB fixtures — they mock
 
 1. Prerrequisitos de infraestructura: añadir `asyncpg` + `alembic` a las dependencias, servicio postgres en `docker-compose.yml` (app + db + db-test), `database.py`, `db_base.py`, settings.
 2. Inicialización de Alembic + andamiaje de la primera migración (vacía).
-3. Capa de dominio: entidad `Product`, excepciones, port `ProductRepository` + **tests unitarios de las invariantes de la entidad**.
-4. Aplicación: DTOs + caso de uso `CreateProduct` + test unitario (port mockeado).
+3. Capa de dominio: entidad `Product`, excepciones, puerto `ProductRepository` + **tests unitarios de las invariantes de la entidad**.
+4. Aplicación: DTOs + caso de uso `CreateProduct` + test unitario (puerto mockeado).
 5. Infraestructura: modelo ORM + mapper + `SqlAlchemyProductRepository`.
 6. Migración de Alembic: crear la tabla `products`.
 7. UI: schemas + router de create/get + cableado de DI + **tests E2E de esos endpoints (TestClient)**.
 8. Exception handlers + registrar el router en `main.py` + **tests E2E de los caminos de error (404/409/422)**.
 9. Casos de uso restantes (list, update, delete) + tests unitarios + **tests E2E por endpoint**.
 10. Fixtures de test (`make_product`, `db_session`, `product_repository`, `add_product`, `seeded_products`), que dan soporte a los pasos 7-9.
-11. Tests de integración (contrato del port contra postgres real).
+11. Tests de integración (contrato del puerto contra postgres real).
 12. ~~Tests E2E~~: integrados en los pasos 7, 8 y 9 (cada endpoint sale con su propio E2E).
 13. Quality gates: `make unit-test`, `make test`, `make lint`.
 

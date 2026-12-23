@@ -1,6 +1,6 @@
 # Paso 13 — Quality gates finales
 
-Punto de control de cierre del vertical slice del catálogo. Confirma que todos los tests pasan, que el linter está contento, que el esquema está sincronizado con el ORM y que la superficie HTTP en vivo se comporta de extremo a extremo.
+Punto de control de cierre del corte vertical del catálogo. Confirma que todos los tests pasan, que el linter está contento, que el esquema está sincronizado con el ORM y que la superficie HTTP en vivo se comporta de extremo a extremo.
 
 ## Resultados de los gates
 
@@ -44,7 +44,7 @@ Todos los códigos de estado coinciden con el contrato documentado en la especif
 
 ### 10 tests de integración (postgres real, rollback de la transacción en cada test)
 
-`tests/integration/contexts/catalog/infrastructure/test_sqlalchemy_product_repository.py` — contrato completo del port:
+`tests/integration/contexts/catalog/infrastructure/test_sqlalchemy_product_repository.py` — contrato completo del puerto:
 
 - Ida y vuelta Add + Get; Get devuelve None si no existe.
 - ExistsSku verdadero/falso.
@@ -64,7 +64,7 @@ Todos los códigos de estado coinciden con el contrato documentado en la especif
 - **El dominio no tiene ninguna dependencia de framework** — `src/contexts/catalog/domain/` solo importa `shared.domain.errors` (kernel) y la stdlib. Ni FastAPI, ni SQLAlchemy, ni Pydantic.
 - **Sin dependencias entre contextos** — solo existe `catalog`; la frontera la imponen la forma de los directorios y la jerarquía de excepciones.
 - **La capa de UI es fina** — cada endpoint mapea `HTTP body → Command/Query → use case → DTO → response schema`. Sin lógica de negocio en los routers.
-- **A los repositorios solo se accede a través de ports** — la capa de aplicación referencia `ProductRepository`, la ABC. El `SqlAlchemyProductRepository` concreto se conecta en `dependencies.py`.
+- **A los repositorios solo se accede a través de puertos** — la capa de aplicación referencia `ProductRepository`, la ABC. El `SqlAlchemyProductRepository` concreto se conecta en `dependencies.py`.
 - **DTOs en los bordes internos, Pydantic en los bordes HTTP** — `ProductDTO` es una dataclass congelada; `ProductCreate` / `ProductUpdate` / `ProductResponse` son modelos Pydantic con `Field(..., description, examples)`.
 - **Los errores se clasifican como de dominio en el origen y se mapean a HTTP en el borde** — jerarquía `shared.domain.errors` + `shared.infrastructure.exception_handlers`.
 - **Metadatos de OpenAPI completos** — cada endpoint declara `summary`, `description`, `response_model`, `status_code`, `tags` y un mapa `responses` para los errores documentados.
@@ -91,7 +91,7 @@ Los tests pesan más que el código fuente, lo apropiado para un proyecto de ref
 |---|---|
 | 1 — Infraestructura de Postgres | ✅ |
 | 2 — Alembic | ✅ |
-| 3 — Dominio (entidad, excepciones, port) + tests | ✅ |
+| 3 — Dominio (entidad, excepciones, puerto) + tests | ✅ |
 | 4 — Aplicación: DTOs + CreateProduct + tests | ✅ |
 | 5 — Infraestructura: modelo ORM + mapper + adaptador | ✅ |
 | 6 — Migración: tabla `products` | ✅ |
