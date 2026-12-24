@@ -114,6 +114,7 @@ Delivered as small, shippable PRs. Full plan: [`docs/plan-assistant-genai.md`](d
 | 4 | **Deploy**: Kubernetes manifests (api, Postgres + pgvector, migrate and reindex Jobs), local `kind` cluster, CI smoke test | ✅ Done |
 | 5 | **Security**: threat model, hand-written red teaming with promptfoo, and fixes for prompt hijacking and indirect injection through catalog text ([overview](docs/security-overview.md)) | ✅ Done locally; Claude pass pending |
 | 6 | **Auth**: OAuth2 client credentials with JWT, separate scopes and a per-client rate limit ([step 22](docs/step-22-assistant-auth-rate-limit.md)) | ✅ Done |
+| 7 | **Code review** with [OpenHack](https://github.com/hadriansecurity/openhack): 11 findings, none medium or higher ([findings](docs/security-overview.md#revisión-del-código-con-openhack)) | ✅ Review done; fixes pending |
 
 ---
 

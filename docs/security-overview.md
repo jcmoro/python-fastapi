@@ -61,6 +61,42 @@ con un modelo de 4B: los resultados orientan, no sustituyen la pasada con Haiku.
 - Los calificadores locales no sirven como resultado: frente a la revisión manual, gemma dio por
   resistidos 12 de 14 ataques con éxito y mistral-nemo 7 de 14.
 
+## Revisión del código con OpenHack
+
+El 24 de diciembre de 2026 se revisó el código con [OpenHack](https://github.com/hadriansecurity/openhack)
+(Hadrian, MIT), usando Opus 5.5 dentro de Claude Code. La revisión cubrió 57 escenarios: 26 de
+`src/` y 31 de configuración y red team. Cada escenario lo revisó un agente distinto. Después,
+otro agente independiente juzgó cada uno de los 15 hallazgos candidatos (triage).
+
+Del triage salieron **11 hallazgos: 4 bajos y 7 informativos, ninguno medio ni más grave**.
+
+| Hallazgo | Impacto | Dónde |
+|---|---|---|
+| Coste en modo agente (resto de A8): una pregunta puede llamar 5 veces a `recommend_candidate`, a 10×3 evaluaciones cada vez, unas 150 llamadas a Claude; el límite del paso 22 cuenta peticiones, no llamadas | Bajo | `assistant/infrastructure/agent/tools.py` |
+| `/auth/token` sin freno a la fuerza bruta: no hay límite ni registro de fallos, y `client_secret` no exige fortaleza mínima | Bajo | `shared/infrastructure/auth/router.py` |
+| El índice del asistente sigue sirviendo productos borrados o editados hasta el siguiente `make reindex`, que no está programado | Bajo | `assistant/application/use_cases/index_catalog.py` |
+| Postgres de desarrollo (`db`, `db-test`) publicado en todas las interfaces con `catalog/catalog` | Bajo | `docker-compose.yml` |
+| El límite de ventana fija deja pasar el doble de peticiones en el borde | Informativo | `shared/infrastructure/auth/rate_limit.py` |
+| Dos altas simultáneas del mismo SKU dan 500 en vez de 409 | Informativo | `catalog/application/use_cases/create_product.py` |
+| `GET /products` sin límite y ordenado por `created_at` sin índice | Informativo | `catalog/ui/routers/products.py` |
+| El API y los jobs comparten el superusuario de Postgres | Informativo | `k8s/` |
+| El contenedor corre como root, sin `securityContext` | Informativo | `k8s/api.yaml`, `Dockerfile` |
+| El modelo de embeddings se descarga sin fijar revisión ni hash | Informativo | `Dockerfile` |
+| Dependencias solo con `>=`, sin lockfile; imagen base sin fijar por digest | Informativo | `pyproject.toml`, `Dockerfile` |
+
+**Descartado con evidencia:**
+
+- No hay inyección SQL: todo el acceso a la base de datos usa el ORM con parámetros.
+- Ningún cliente consigue scopes que no tiene asignados.
+- La autenticación falla cerrada: sin secreto configurado, responde 503.
+- No hay fugas en las respuestas ni en los manejadores de errores.
+- No hay path traversal en los scripts del red team.
+
 ## Lo que queda
 
 - Confirmar los arreglos y RT-0004 con `make redteam` contra Haiku.
+- Arreglar los cuatro hallazgos bajos de OpenHack.
+- Probar A3 contra Claude (`redteam/tests/a3-assessor.yaml`). OpenHack vio que el evaluador no
+  marca el nombre del producto como dato no confiable, y hasta ahora solo se ha probado con Ollama.
+- Comprobar la versión real de PyJWT y pasar `npm audit` a `redteam/`. Sin lockfile, OpenHack no
+  pudo verificarlas.
