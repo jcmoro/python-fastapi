@@ -50,6 +50,9 @@ def create_app(*, warm_up_models: bool = False) -> FastAPI:
     application.state.assistant_rate_limiter = FixedWindowRateLimiter(
         limit=settings.assistant_rate_limit_per_minute
     )
+    application.state.token_failure_limiter = FixedWindowRateLimiter(
+        limit=settings.auth_token_failures_per_minute
+    )
     register_exception_handlers(application)
     application.include_router(auth_router)
     application.include_router(products_router)

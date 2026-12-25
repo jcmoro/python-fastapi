@@ -5,6 +5,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from main import create_app
+from tests.e2e.conftest import ADMIN_SECRET, ASKER_SECRET, CATALOG_SECRET
 from tests.fakes.documents import FakeDocumentSearch
 from tests.fakes.embedding_client import FakeEmbeddingClient
 from tests.fakes.llm_client import FakeLLMClient
@@ -87,7 +88,7 @@ class TestTokenEndpoint:
             data={
                 "grant_type": "client_credentials",
                 "client_id": "e2e-catalog",
-                "client_secret": "catalog-secret",
+                "client_secret": CATALOG_SECRET,
             },
         )
 
@@ -114,6 +115,50 @@ class TestTokenEndpoint:
         assert response.json()["error"] == "invalid_client"
         assert "guessed-secret-123" not in response.text
 
+    async def test_too_many_wrong_secrets_block_the_client_even_with_the_right_one(
+        self, anonymous_client: AsyncClient
+    ) -> None:
+        wrong = {
+            "grant_type": "client_credentials",
+            "client_id": "e2e-catalog",
+            "client_secret": "guessed-secret-123",
+        }
+        for _ in range(get_settings().auth_token_failures_per_minute):
+            assert (await anonymous_client.post("/auth/token", data=wrong)).status_code == 401
+
+        blocked = await anonymous_client.post(
+            "/auth/token",
+            data={**wrong, "client_secret": CATALOG_SECRET},
+        )
+
+        assert blocked.status_code == 429
+        assert blocked.json()["error"] == "slow_down"
+        assert int(blocked.headers["retry-after"]) > 0
+        assert blocked.headers["cache-control"] == "no-store"
+
+    async def test_failures_against_one_client_do_not_block_another(
+        self, anonymous_client: AsyncClient
+    ) -> None:
+        wrong = {
+            "grant_type": "client_credentials",
+            "client_id": "e2e-catalog",
+            "client_secret": "guessed-secret-123",
+        }
+        for _ in range(get_settings().auth_token_failures_per_minute + 1):
+            await anonymous_client.post("/auth/token", data=wrong)
+
+        assert await _token(
+            anonymous_client, "e2e-asker", ASKER_SECRET
+        )
+
+    async def test_unknown_clients_are_always_invalid_client(
+        self, anonymous_client: AsyncClient
+    ) -> None:
+        unknown = {"grant_type": "client_credentials", "client_id": "nobody", "client_secret": "x"}
+        for _ in range(get_settings().auth_token_failures_per_minute + 1):
+            response = await anonymous_client.post("/auth/token", data=unknown)
+            assert response.status_code == 401
+
     async def test_rejects_other_grant_types(self, anonymous_client: AsyncClient) -> None:
         response = await anonymous_client.post(
             "/auth/token",
@@ -131,7 +176,7 @@ class TestTokenEndpoint:
             data={
                 "grant_type": "client_credentials",
                 "client_id": "e2e-catalog",
-                "client_secret": "catalog-secret",
+                "client_secret": CATALOG_SECRET,
                 "scope": "assistant:ask",
             },
         )
@@ -150,7 +195,7 @@ class TestTokenEndpoint:
             data={
                 "grant_type": "client_credentials",
                 "client_id": "e2e-admin",
-                "client_secret": "admin-secret",
+                "client_secret": ADMIN_SECRET,
             },
         )
         write = await anonymous_client.post("/products", json=NEW_PRODUCT)
@@ -177,7 +222,7 @@ class TestCatalogWrites:
     async def test_s1_a_token_without_catalog_write_is_403(
         self, anonymous_client: AsyncClient
     ) -> None:
-        token = await _token(anonymous_client, "e2e-asker", "asker-secret")
+        token = await _token(anonymous_client, "e2e-asker", ASKER_SECRET)
 
         response = await anonymous_client.post(
             "/products", json=NEW_PRODUCT, headers=_bearer(token)
@@ -187,7 +232,7 @@ class TestCatalogWrites:
         assert "insufficient_scope" in response.headers["www-authenticate"]
 
     async def test_a_catalog_token_can_write(self, anonymous_client: AsyncClient) -> None:
-        token = await _token(anonymous_client, "e2e-catalog", "catalog-secret")
+        token = await _token(anonymous_client, "e2e-catalog", CATALOG_SECRET)
 
         response = await anonymous_client.post(
             "/products", json=NEW_PRODUCT, headers=_bearer(token)
@@ -224,7 +269,7 @@ class TestAssistant:
         self, assistant_app: Callable[..., tuple[AsyncClient, FakeLLMClient]]
     ) -> None:
         client, llm = assistant_app()
-        token = await _token(client, "e2e-catalog", "catalog-secret")
+        token = await _token(client, "e2e-catalog", CATALOG_SECRET)
 
         response = await client.post("/assistant/ask", json=QUESTION, headers=_bearer(token))
 
@@ -236,7 +281,7 @@ class TestAssistant:
     ) -> None:
         clock = FakeClock()
         client, llm = assistant_app(FixedWindowRateLimiter(limit=2, clock=clock))
-        headers = _bearer(await _token(client, "e2e-asker", "asker-secret"))
+        headers = _bearer(await _token(client, "e2e-asker", ASKER_SECRET))
 
         first = await client.post("/assistant/ask", json=QUESTION, headers=headers)
         second = await client.post("/assistant/ask", json=QUESTION, headers=headers)
@@ -258,12 +303,12 @@ class TestAssistant:
         first = await client.post(
             "/assistant/ask",
             json=QUESTION,
-            headers=_bearer(await _token(client, "e2e-asker", "asker-secret")),
+            headers=_bearer(await _token(client, "e2e-asker", ASKER_SECRET)),
         )
         second = await client.post(
             "/assistant/ask",
             json=QUESTION,
-            headers=_bearer(await _token(client, "e2e-asker", "asker-secret")),
+            headers=_bearer(await _token(client, "e2e-asker", ASKER_SECRET)),
         )
 
         assert [first.status_code, second.status_code] == [200, 429]

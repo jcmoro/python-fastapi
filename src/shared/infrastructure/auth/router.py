@@ -5,7 +5,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from shared.infrastructure.auth.clients import authenticate
-from shared.infrastructure.auth.dependencies import TOKEN_URL, get_token_service
+from shared.infrastructure.auth.dependencies import (
+    TOKEN_URL,
+    get_token_failure_limiter,
+    get_token_service,
+)
+from shared.infrastructure.auth.rate_limit import FixedWindowRateLimiter
 from shared.infrastructure.auth.tokens import TokenService
 from shared.infrastructure.settings import get_settings
 
@@ -20,7 +25,7 @@ class TokenResponse(BaseModel):
 
 
 class TokenError(BaseModel):
-    error: Literal["invalid_client", "unsupported_grant_type", "invalid_scope"]
+    error: Literal["invalid_client", "unsupported_grant_type", "invalid_scope", "slow_down"]
     error_description: str
 
 
@@ -32,11 +37,16 @@ class TokenError(BaseModel):
     description=(
         "OAuth2 client credentials grant (RFC 6749, section 4.4). Send `grant_type`, "
         "`client_id`, `client_secret` and, optionally, `scope` as a form. Without `scope`, "
-        "the token carries every scope the client is allowed."
+        "the token carries every scope the client is allowed. After too many wrong secrets "
+        "in a minute, the client gets 429 until the window ends, even with the right secret."
     ),
     responses={
         400: {"model": TokenError, "description": "Unsupported grant type or scope."},
         401: {"model": TokenError, "description": "Unknown client or wrong secret."},
+        429: {
+            "model": TokenError,
+            "description": "Too many wrong secrets for this client; see Retry-After.",
+        },
         503: {"description": "Authentication is not configured."},
     },
 )
@@ -44,6 +54,7 @@ async def issue_token(
     *,
     response: Response,
     tokens: Annotated[TokenService, Depends(get_token_service)],
+    failures: Annotated[FixedWindowRateLimiter, Depends(get_token_failure_limiter)],
     grant_type: Annotated[str, Form()],
     client_id: Annotated[str, Form()],
     client_secret: Annotated[str, Form()],
@@ -51,8 +62,19 @@ async def issue_token(
 ) -> TokenResponse | JSONResponse:
     if grant_type != "client_credentials":
         return _error(400, "unsupported_grant_type", "Only client_credentials is supported.")
-    client = authenticate(get_settings().auth_clients, client_id, client_secret)
+    retry_after = failures.retry_after(client_id)
+    if retry_after is not None:
+        return _error(
+            429,
+            "slow_down",
+            "Too many wrong secrets for this client; retry later.",
+            {"Retry-After": str(retry_after)},
+        )
+    clients = get_settings().auth_clients
+    client = authenticate(clients, client_id, client_secret)
     if client is None:
+        if any(known.client_id == client_id for known in clients):
+            failures.hit(client_id)
         return _error(401, "invalid_client", "Unknown client or wrong secret.")
     requested = scope.split() if scope else client.scopes
     if not set(requested) <= set(client.scopes):
@@ -67,9 +89,11 @@ async def issue_token(
     )
 
 
-def _error(status_code: int, error: str, description: str) -> JSONResponse:
+def _error(
+    status_code: int, error: str, description: str, headers: dict[str, str] | None = None
+) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
         content={"error": error, "error_description": description},
-        headers={"Cache-Control": "no-store"},
+        headers={"Cache-Control": "no-store", **(headers or {})},
     )
