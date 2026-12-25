@@ -89,18 +89,23 @@ def _search_call(n: int) -> ToolCall:
     return ToolCall(id=f"toolu_{n}", name="semantic_search", input={"query": f"boots {n}"})
 
 
-def _agent(
-    model: ScriptedModel,
-    max_tool_calls: int = 5,
-    embeddings: FakeEmbeddingClient | None = None,
-) -> LangGraphCatalogAgent:
-    embedding_client = embeddings or FakeEmbeddingClient()
-    assessor = FakeCandidateAssessor(
+def _assessor() -> FakeCandidateAssessor:
+    return FakeCandidateAssessor(
         outcomes={
             BOOT.product_id: RubricAnswers(meets_requirements=1, suitable_for_use=1),
             SANDAL.product_id: RubricAnswers(meets_requirements=1, suitable_for_use=0),
         }
     )
+
+
+def _agent(
+    model: ScriptedModel,
+    max_tool_calls: int = 5,
+    embeddings: FakeEmbeddingClient | None = None,
+    assessor: FakeCandidateAssessor | None = None,
+) -> LangGraphCatalogAgent:
+    embedding_client = embeddings or FakeEmbeddingClient()
+    assessor = assessor or _assessor()
     tools = build_tools(
         embedding_client=embedding_client,
         document_search=FakeDocumentSearch([BOOT, SANDAL], products=[BOOT]),
@@ -187,6 +192,57 @@ class TestAnswered:
         result = await _agent(model).run(QUESTION)
 
         assert (result.usage.input_tokens, result.usage.output_tokens) == (20, 10)
+
+
+class TestRecommendOnce:
+    async def test_repeated_recommend_calls_assess_the_candidates_once(self) -> None:
+        assessor = _assessor()
+        model = ScriptedModel(
+            [
+                _turn(
+                    ToolCall(id="toolu_1", name="recommend_candidate", input={}),
+                    ToolCall(id="toolu_2", name="recommend_candidate", input={}),
+                ),
+                _turn(ToolCall(id="toolu_3", name="recommend_candidate", input={})),
+                _turn(text="done"),
+            ]
+        )
+
+        result = await _agent(model, assessor=assessor).run(QUESTION)
+
+        assert sorted(map(str, assessor.assessed)) == sorted(
+            map(str, [BOOT.product_id, SANDAL.product_id])
+        )
+        assert result.usage.tool_calls == 3
+        assert result.recommendation is not None
+        assert result.recommendation.sku == "BOOT-1"
+        product_ids = [source.product_id for source in result.sources]
+        assert len(product_ids) == len(set(product_ids))
+
+    async def test_a_repeated_recommend_call_returns_the_same_result_to_the_model(self) -> None:
+        model = ScriptedModel(
+            [
+                _turn(ToolCall(id="toolu_1", name="recommend_candidate", input={})),
+                _turn(ToolCall(id="toolu_2", name="recommend_candidate", input={})),
+                _turn(text="done"),
+            ]
+        )
+
+        await _agent(model).run(QUESTION)
+
+        results = [
+            block
+            for messages, _ in model.calls
+            for message in messages
+            if message["role"] == "user" and isinstance(message["content"], list)
+            for block in message["content"]
+        ]
+        first, second = (
+            next(b for b in results if b["tool_use_id"] == tool_id)
+            for tool_id in ("toolu_1", "toolu_2")
+        )
+        assert second["content"] == first["content"]
+        assert second["is_error"] is False
 
 
 class TestErrors:

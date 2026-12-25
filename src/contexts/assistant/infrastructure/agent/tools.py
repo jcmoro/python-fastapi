@@ -13,6 +13,8 @@ from contexts.assistant.domain.ports.embedding_client import EmbeddingClient
 from contexts.assistant.domain.retrieved_document import RetrievedDocument
 from contexts.assistant.domain.selection import SelectionReason
 
+RECOMMEND_CANDIDATE = "recommend_candidate"
+
 
 @dataclass(frozen=True, slots=True)
 class ToolContext:
@@ -123,7 +125,7 @@ def build_tools(
             handler=get_product_by_sku,
         ),
         ToolSpec(
-            name="recommend_candidate",
+            name=RECOMMEND_CANDIDATE,
             description=(
                 "Recommend one product for the user's question, or report that there is no "
                 "clear recommendation. The choice is made by rules, not by you: report it as is."

@@ -23,7 +23,9 @@ from contexts.assistant.domain.ports.embedding_client import EmbeddingClient
 from contexts.assistant.domain.retrieved_document import RetrievedDocument
 from contexts.assistant.infrastructure.agent.anthropic_agent_model import ModelTurn, ToolCall
 from contexts.assistant.infrastructure.agent.tools import (
+    RECOMMEND_CANDIDATE,
     ToolContext,
+    ToolOutcome,
     ToolSpec,
     api_tool_definitions,
     dispatch,
@@ -68,6 +70,7 @@ class _State(TypedDict):
     tool_calls: int
     retrieved: list[RetrievedDocument]
     recommendation: AgentRecommendation | None
+    recommended: ToolOutcome | None
     text: str
     stop_reason: AgentStopReason | None
     model_stop_reason: str | None
@@ -109,6 +112,7 @@ class LangGraphCatalogAgent(CatalogAgent):
             "tool_calls": 0,
             "retrieved": [],
             "recommendation": None,
+            "recommended": None,
             "text": "",
             "stop_reason": None,
             "model_stop_reason": None,
@@ -218,9 +222,15 @@ class LangGraphCatalogAgent(CatalogAgent):
         )
         retrieved = list(state["retrieved"])
         recommendation = state["recommendation"]
+        recommended = state["recommended"]
         results: list[ToolResultBlockParam] = []
         for call in state["pending"]:
-            outcome = await dispatch(self._tools, call.name, call.input, context)
+            if call.name == RECOMMEND_CANDIDATE and recommended is not None:
+                outcome = recommended
+            else:
+                outcome = await dispatch(self._tools, call.name, call.input, context)
+                if call.name == RECOMMEND_CANDIDATE and not outcome.is_error:
+                    recommended = outcome
             results.append(
                 {
                     "type": "tool_result",
@@ -240,6 +250,7 @@ class LangGraphCatalogAgent(CatalogAgent):
             "tool_calls": state["tool_calls"] + len(state["pending"]),
             "retrieved": retrieved,
             "recommendation": recommendation,
+            "recommended": recommended,
         }
 
     async def _rag_node(self, state: _State) -> dict[str, object]:
