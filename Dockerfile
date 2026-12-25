@@ -16,8 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements-dev.lock ./
 RUN pip install --require-hashes -r requirements-dev.lock
 
-ARG EMBEDDING_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
-ENV EMBEDDING_MODEL=${EMBEDDING_MODEL} \
+ENV EMBEDDING_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 \
     EMBEDDING_CACHE_DIR=/opt/fastembed \
     EMBEDDING_LOCAL_FILES_ONLY=true
 
