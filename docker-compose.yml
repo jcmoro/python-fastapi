@@ -34,7 +34,7 @@ services:
       POSTGRES_PASSWORD: catalog
       POSTGRES_DB: catalog
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - catalog-db-data:/var/lib/postgresql/data
     healthcheck:
@@ -51,7 +51,7 @@ services:
       POSTGRES_PASSWORD: catalog
       POSTGRES_DB: catalog_test
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
