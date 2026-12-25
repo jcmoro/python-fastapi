@@ -10,7 +10,7 @@ from shared.infrastructure.auth.dependencies import (
     get_token_failure_limiter,
     get_token_service,
 )
-from shared.infrastructure.auth.rate_limit import FixedWindowRateLimiter
+from shared.infrastructure.auth.rate_limit import SlidingWindowRateLimiter
 from shared.infrastructure.auth.tokens import TokenService
 from shared.infrastructure.settings import get_settings
 
@@ -54,7 +54,7 @@ async def issue_token(
     *,
     response: Response,
     tokens: Annotated[TokenService, Depends(get_token_service)],
-    failures: Annotated[FixedWindowRateLimiter, Depends(get_token_failure_limiter)],
+    failures: Annotated[SlidingWindowRateLimiter, Depends(get_token_failure_limiter)],
     grant_type: Annotated[str, Form()],
     client_id: Annotated[str, Form()],
     client_secret: Annotated[str, Form()],

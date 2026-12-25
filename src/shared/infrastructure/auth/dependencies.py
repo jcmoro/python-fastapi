@@ -5,7 +5,7 @@ from fastapi.openapi.models import OAuthFlowClientCredentials, OAuthFlows
 from fastapi.security import OAuth2, SecurityScopes
 
 from shared.domain.errors import ServiceUnavailableError
-from shared.infrastructure.auth.rate_limit import FixedWindowRateLimiter
+from shared.infrastructure.auth.rate_limit import SlidingWindowRateLimiter
 from shared.infrastructure.auth.tokens import InvalidTokenError, Principal, TokenService
 from shared.infrastructure.settings import Settings, get_settings
 
@@ -72,13 +72,13 @@ async def current_principal(
     return principal
 
 
-def get_assistant_rate_limiter(request: Request) -> FixedWindowRateLimiter:
-    limiter: FixedWindowRateLimiter = request.app.state.assistant_rate_limiter
+def get_assistant_rate_limiter(request: Request) -> SlidingWindowRateLimiter:
+    limiter: SlidingWindowRateLimiter = request.app.state.assistant_rate_limiter
     return limiter
 
 
-def get_token_failure_limiter(request: Request) -> FixedWindowRateLimiter:
-    limiter: FixedWindowRateLimiter = request.app.state.token_failure_limiter
+def get_token_failure_limiter(request: Request) -> SlidingWindowRateLimiter:
+    limiter: SlidingWindowRateLimiter = request.app.state.token_failure_limiter
     return limiter
 
 
