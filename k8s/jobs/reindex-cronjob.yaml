@@ -1,0 +1,32 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: reindex-schedule
+  namespace: catalog
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: reindex
+              image: fastapi-api:latest
+              imagePullPolicy: IfNotPresent
+              command: ["python", "-m", "contexts.assistant.ui.cli.reindex"]
+              envFrom:
+                - configMapRef:
+                    name: api-config
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: {name: catalog-db, key: DATABASE_URL}
+              resources:
+                requests: {cpu: 100m, memory: 512Mi}
+                limits: {memory: 1Gi}
