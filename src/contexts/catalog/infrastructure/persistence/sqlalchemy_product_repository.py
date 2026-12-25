@@ -1,8 +1,10 @@
 from uuid import UUID
 
 from sqlalchemy import delete, exists, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from contexts.catalog.domain.exceptions import DuplicateSkuError
 from contexts.catalog.domain.ports.product_repository import ProductRepository
 from contexts.catalog.domain.product import Product
 from contexts.catalog.infrastructure.persistence.mappers import to_domain, to_model
@@ -14,8 +16,13 @@ class SqlAlchemyProductRepository(ProductRepository):
         self._session = session
 
     async def add(self, product: Product) -> None:
-        self._session.add(to_model(product))
-        await self._session.flush()
+        try:
+            async with self._session.begin_nested():
+                self._session.add(to_model(product))
+        except IntegrityError as error:
+            raise DuplicateSkuError(
+                f"product with sku '{product.sku}' already exists"
+            ) from error
 
     async def get(self, product_id: UUID) -> Product | None:
         model = await self._session.get(ProductModel, product_id)

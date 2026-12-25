@@ -1,6 +1,9 @@
 from collections.abc import Callable
 from uuid import uuid4
 
+import pytest
+
+from contexts.catalog.domain.exceptions import DuplicateSkuError
 from contexts.catalog.domain.ports.product_repository import ProductRepository
 from contexts.catalog.domain.product import Product
 
@@ -22,6 +25,19 @@ class TestAddAndGet:
         assert loaded.name == "Widget"
         assert loaded.price_cents == 999
         assert loaded.currency == "EUR"
+
+    async def test_a_duplicate_sku_is_a_conflict_and_keeps_the_session_usable(
+        self,
+        product_repository: ProductRepository,
+        make_product: Callable[..., Product],
+    ) -> None:
+        original = make_product(sku="SKU-RACE")
+        await product_repository.add(original)
+
+        with pytest.raises(DuplicateSkuError):
+            await product_repository.add(make_product(sku="SKU-RACE"))
+
+        assert await product_repository.get(original.id) is not None
 
     async def test_get_returns_none_when_missing(
         self, product_repository: ProductRepository
