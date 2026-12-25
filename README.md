@@ -7,7 +7,7 @@
 A reference **Generative AI backend** in Python: a **RAG** assistant that answers from a product catalog, with an optional **LangGraph agent** that recommends products by rules, not by the model's word. Built with **FastAPI**, **Domain-Driven Design (DDD)** and the **Hexagonal (Ports & Adapters)** pattern. The LLM, the embeddings and the vector store are adapters behind ports — swap providers, fake them in tests, and keep them out of your domain.
 
 [![CI](https://github.com/jcmoro/python-fastapi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jcmoro/python-fastapi/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-314%20passing-2e7d32?style=flat)
+![Tests](https://img.shields.io/badge/tests-316%20passing-2e7d32?style=flat)
 ![Architecture](https://img.shields.io/badge/architecture-DDD%20%2B%20Hexagonal-2e7d32?style=flat)
 ![mypy](https://img.shields.io/badge/mypy-strict-1565c0?style=flat)
 ![GenAI](https://img.shields.io/badge/GenAI-RAG%20%2B%20agent-6a1b9a?style=flat)
@@ -114,7 +114,7 @@ Delivered as small, shippable PRs. Full plan: [`docs/plan-assistant-genai.md`](d
 | 4 | **Deploy**: Kubernetes manifests (api, Postgres + pgvector, migrate and reindex Jobs), local `kind` cluster, CI smoke test | ✅ Done |
 | 5 | **Security**: threat model, hand-written red teaming with promptfoo, and fixes for prompt hijacking and indirect injection through catalog text ([overview](docs/security-overview.md)) | ✅ Done locally; Claude pass pending |
 | 6 | **Auth**: OAuth2 client credentials with JWT, separate scopes and a per-client rate limit ([step 22](docs/step-22-assistant-auth-rate-limit.md)) | ✅ Done |
-| 7 | **Code review** with [OpenHack](https://github.com/hadriansecurity/openhack): 11 findings, none medium or higher ([findings](docs/security-overview.md#revisión-del-código-con-openhack)); the 4 low ones fixed in [step 23](docs/step-23-openhack-low-findings.md) | ✅ Done; 7 informational pending |
+| 7 | **Code review** with [OpenHack](https://github.com/hadriansecurity/openhack): 11 findings, none medium or higher ([findings](docs/security-overview.md#revisión-del-código-con-openhack)); the 4 low ones fixed in [step 23](docs/step-23-openhack-low-findings.md) and the 7 informational ones in [step 24](docs/step-24-openhack-informational-findings.md) | ✅ Done |
 
 ---
 
@@ -287,9 +287,10 @@ make format             # auto-format
 make sh                 # Shell into a fresh api container
 
 make migration m="add foo"  # Generate a new Alembic migration via autogenerate
+make lock                   # Re-pin dependencies with hashes into requirements-dev.lock after editing pyproject.toml
 ```
 
-LLM settings (all in `.env.example`): `ANTHROPIC_API_KEY`, `LLM_MODEL` (default `claude-haiku-5-5`), `LLM_TIMEOUT_S`, `LLM_MAX_RETRIES`, `LLM_MAX_TOKENS`. Retrieval: `EMBEDDING_MODEL` (default `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`) and `RAG_TOP_K` (default 5, max 40). The embedding model (~0.24 GB) is **baked into the Docker image at build time**; at runtime it is only loaded from disk (`EMBEDDING_LOCAL_FILES_ONLY=true`, never downloaded) and warmed up when the app starts, so computing embeddings needs no network (the LLM call still does).
+LLM settings (all in `.env.example`): `ANTHROPIC_API_KEY`, `LLM_MODEL` (default `claude-haiku-5-5`), `LLM_TIMEOUT_S`, `LLM_MAX_RETRIES`, `LLM_MAX_TOKENS`. Retrieval: `EMBEDDING_MODEL` (default `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`) and `RAG_TOP_K` (default 5, max 40). The embedding model (~0.24 GB) is **baked into the Docker image at build time** and checked against the hashes in `embedding-model.sha256` (changing the model means editing the `Dockerfile` and that file); at runtime it is only loaded from disk (`EMBEDDING_LOCAL_FILES_ONLY=true`, never downloaded) and warmed up when the app starts, so computing embeddings needs no network (the LLM call still does).
 
 Assistant mode: `ASSISTANT_MODE` (`rag` by default, or `agent`) and `AGENT_MAX_TOOL_CALLS` (default 5). Candidate selector: `SELECTOR_TOP_N` (10), `SELECTOR_SAMPLES` (3), `SELECTOR_MAX_CONCURRENCY` (10), `SELECTOR_TIMEOUT_S` (10), `SELECTOR_MAX_TOKENS` (1024), `SELECTOR_REQUIREMENTS_THRESHOLD` (0.5) and `SELECTOR_MIN_SCORE` (0.5).
 
@@ -312,6 +313,7 @@ make k8s-down    # Delete the cluster
 - **Manifests:** they live in [`k8s/`](k8s/) as a kustomization, with the migrate and reindex Jobs and the `reindex-schedule` CronJob (every 5 minutes) in `k8s/jobs/`. `make k8s-deploy` runs them in order and is safe to re-run.
 - **Secrets:** `make` creates them; `k8s/secrets.example.yaml` only documents the keys. `ANTHROPIC_API_KEY` is piped from `.env` through stdin, so it never appears in a command. Without it, `rag` mode still answers with the fallback.
 - **Embeddings:** the model is baked into the image, so the pods never download it.
+- **Least privilege:** the pods run as uid 10001 with a read-only root filesystem and no capabilities. The api and the reindex Jobs connect as `catalog_app`, which can only read and write rows; only `migrate` uses the database owner.
 - **CI:** the `k8s` workflow runs the same deploy and smoke test on a kind cluster when the manifests, `Dockerfile`, `Makefile` or migrations change.
 
 ---

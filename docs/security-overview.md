@@ -77,13 +77,13 @@ Del triage salieron **11 hallazgos: 4 bajos y 7 informativos, ninguno medio ni m
 | `/auth/token` sin freno a la fuerza bruta: no hay límite ni registro de fallos, y `client_secret` no exige fortaleza mínima | Bajo | `shared/infrastructure/auth/router.py` | Arreglado: 429 tras 5 fallos por minuto y secretos de 32+ caracteres (paso 23) |
 | El índice del asistente sigue sirviendo productos borrados o editados hasta el siguiente `make reindex`, que no está programado | Bajo | `assistant/application/use_cases/index_catalog.py` | Acotado: CronJob cada 5 minutos en Kubernetes; en compose sigue siendo manual (paso 23) |
 | Postgres de desarrollo (`db`, `db-test`) publicado en todas las interfaces con `catalog/catalog` | Bajo | `docker-compose.yml` | Arreglado: solo `127.0.0.1` (paso 23) |
-| El límite de ventana fija deja pasar el doble de peticiones en el borde | Informativo | `shared/infrastructure/auth/rate_limit.py` | Pendiente |
-| Dos altas simultáneas del mismo SKU dan 500 en vez de 409 | Informativo | `catalog/application/use_cases/create_product.py` | Pendiente |
-| `GET /products` sin límite y ordenado por `created_at` sin índice | Informativo | `catalog/ui/routers/products.py` | Pendiente |
-| El API y los jobs comparten el superusuario de Postgres | Informativo | `k8s/` | Pendiente |
-| El contenedor corre como root, sin `securityContext` | Informativo | `k8s/api.yaml`, `Dockerfile` | Pendiente |
-| El modelo de embeddings se descarga sin fijar revisión ni hash | Informativo | `Dockerfile` | Pendiente |
-| Dependencias solo con `>=`, sin lockfile; imagen base sin fijar por digest | Informativo | `pyproject.toml`, `Dockerfile` | Pendiente |
+| El límite de ventana fija deja pasar el doble de peticiones en el borde | Informativo | `shared/infrastructure/auth/rate_limit.py` | Arreglado: ventana deslizante (paso 24) |
+| Dos altas simultáneas del mismo SKU dan 500 en vez de 409 | Informativo | `catalog/application/use_cases/create_product.py` | Arreglado: 409 (paso 24) |
+| `GET /products` sin límite y ordenado por `created_at` sin índice | Informativo | `catalog/ui/routers/products.py` | Acotado: índice `(created_at, id)`; el límite anónimo queda para el ingress (paso 24) |
+| El API y los jobs comparten el superusuario de Postgres | Informativo | `k8s/` | Arreglado en Kubernetes: rol `catalog_app` solo con DML; compose sigue con el superusuario (paso 24) |
+| El contenedor corre como root, sin `securityContext` | Informativo | `k8s/api.yaml`, `Dockerfile` | Arreglado: uid 10001 y `securityContext` restrictivo (paso 24) |
+| El modelo de embeddings se descarga sin fijar revisión ni hash | Informativo | `Dockerfile` | Arreglado: SHA-256 de cada fichero (paso 24) |
+| Dependencias solo con `>=`, sin lockfile; imagen base sin fijar por digest | Informativo | `pyproject.toml`, `Dockerfile` | Arreglado: `requirements-dev.lock` con hashes e imagen por digest (paso 24) |
 
 **Descartado con evidencia:**
 
@@ -98,5 +98,5 @@ Del triage salieron **11 hallazgos: 4 bajos y 7 informativos, ninguno medio ni m
 - Confirmar los arreglos y RT-0004 con `make redteam` contra Haiku.
 - Probar A3 contra Claude (`redteam/tests/a3-assessor.yaml`). OpenHack vio que el evaluador no
   marca el nombre del producto como dato no confiable, y hasta ahora solo se ha probado con Ollama.
-- Comprobar la versión real de PyJWT y pasar `npm audit` a `redteam/`. Sin lockfile, OpenHack no
-  pudo verificarlas.
+- Pasar `npm audit` a `redteam/`. En Python, `pip-audit` sobre `requirements-dev.lock` no encuentra
+  nada en PyJWT 2.15.1; solo Pillow 13.0.0 (CVE-2026-137940), aún sin versión que lo arregle.
