@@ -31,7 +31,7 @@ class SqlAlchemyProductRepository(ProductRepository):
     async def list(self, *, limit: int, offset: int) -> list[Product]:
         stmt = (
             select(ProductModel)
-            .order_by(ProductModel.created_at)
+            .order_by(ProductModel.created_at, ProductModel.id)
             .limit(limit)
             .offset(offset)
         )

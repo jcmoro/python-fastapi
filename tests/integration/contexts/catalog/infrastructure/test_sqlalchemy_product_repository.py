@@ -1,7 +1,10 @@
 from collections.abc import Callable
-from uuid import uuid4
+from datetime import datetime, timezone
+from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from contexts.catalog.domain.exceptions import DuplicateSkuError
 from contexts.catalog.domain.ports.product_repository import ProductRepository
@@ -76,6 +79,30 @@ class TestList:
 
         assert [p.id for p in first_page] == [p.id for p in products[:2]]
         assert [p.id for p in second_page] == [p.id for p in products[2:4]]
+
+    async def test_products_created_at_the_same_instant_keep_a_stable_order(
+        self, product_repository: ProductRepository
+    ) -> None:
+        instant = datetime(2026, 12, 25, tzinfo=timezone.utc)
+        later_id = UUID(int=2)
+        earlier_id = UUID(int=1)
+        for product_id, sku in ((later_id, "SKU-TIE-B"), (earlier_id, "SKU-TIE-A")):
+            await product_repository.add(
+                Product.create(
+                    sku=sku, name="Tie", price_cents=1, product_id=product_id, created_at=instant
+                )
+            )
+
+        listed = await product_repository.list(limit=10, offset=0)
+
+        assert [p.id for p in listed] == [earlier_id, later_id]
+
+    async def test_the_listing_order_is_indexed(self, db_session: AsyncSession) -> None:
+        result = await db_session.execute(
+            text("SELECT indexdef FROM pg_indexes WHERE tablename = 'products'")
+        )
+
+        assert any("(created_at, id)" in indexdef for indexdef in result.scalars())
 
     async def test_empty_when_no_rows(
         self, product_repository: ProductRepository
