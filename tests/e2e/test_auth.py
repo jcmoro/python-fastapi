@@ -17,7 +17,7 @@ from contexts.assistant.ui.dependencies import (
     get_embedding_client,
     get_llm_client,
 )
-from shared.infrastructure.auth.rate_limit import FixedWindowRateLimiter
+from shared.infrastructure.auth.rate_limit import SlidingWindowRateLimiter
 from shared.infrastructure.settings import get_settings
 
 WIDGET = RetrievedDocument(
@@ -43,7 +43,7 @@ async def assistant_app() -> AsyncIterator[Callable[..., tuple[AsyncClient, Fake
     clients: list[AsyncClient] = []
 
     def _factory(
-        limiter: FixedWindowRateLimiter | None = None,
+        limiter: SlidingWindowRateLimiter | None = None,
     ) -> tuple[AsyncClient, FakeLLMClient]:
         application = create_app()
         if limiter is not None:
@@ -280,7 +280,7 @@ class TestAssistant:
         self, assistant_app: Callable[..., tuple[AsyncClient, FakeLLMClient]]
     ) -> None:
         clock = FakeClock()
-        client, llm = assistant_app(FixedWindowRateLimiter(limit=2, clock=clock))
+        client, llm = assistant_app(SlidingWindowRateLimiter(limit=2, clock=clock))
         headers = _bearer(await _token(client, "e2e-asker", ASKER_SECRET))
 
         first = await client.post("/assistant/ask", json=QUESTION, headers=headers)
@@ -298,7 +298,7 @@ class TestAssistant:
     async def test_s6_a_new_token_for_the_same_client_does_not_reset_the_limit(
         self, assistant_app: Callable[..., tuple[AsyncClient, FakeLLMClient]]
     ) -> None:
-        client, llm = assistant_app(FixedWindowRateLimiter(limit=1, clock=FakeClock()))
+        client, llm = assistant_app(SlidingWindowRateLimiter(limit=1, clock=FakeClock()))
 
         first = await client.post(
             "/assistant/ask",

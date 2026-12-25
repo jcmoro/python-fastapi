@@ -3,7 +3,7 @@ import pytest
 from pydantic import SecretStr
 
 from shared.infrastructure.auth.clients import authenticate
-from shared.infrastructure.auth.rate_limit import FixedWindowRateLimiter
+from shared.infrastructure.auth.rate_limit import SlidingWindowRateLimiter
 from shared.infrastructure.auth.tokens import InvalidTokenError, TokenService
 from shared.infrastructure.settings import AuthClientSettings
 
@@ -93,7 +93,7 @@ class TestTokens:
 class TestRateLimit:
     def test_allows_the_limit_then_says_how_long_to_wait(self) -> None:
         now = [0.0]
-        limiter = FixedWindowRateLimiter(limit=2, window_s=60, clock=lambda: now[0])
+        limiter = SlidingWindowRateLimiter(limit=2, window_s=60, clock=lambda: now[0])
 
         assert limiter.hit("a") is None
         assert limiter.hit("a") is None
@@ -102,14 +102,26 @@ class TestRateLimit:
 
     def test_a_new_window_starts_after_the_old_one_ends(self) -> None:
         now = [0.0]
-        limiter = FixedWindowRateLimiter(limit=1, window_s=60, clock=lambda: now[0])
+        limiter = SlidingWindowRateLimiter(limit=1, window_s=60, clock=lambda: now[0])
 
         assert limiter.hit("a") is None
         now[0] = 60.0
         assert limiter.hit("a") is None
 
+    def test_no_more_than_the_limit_passes_in_any_window_not_even_at_its_edge(self) -> None:
+        now = [0.0]
+        limiter = SlidingWindowRateLimiter(limit=2, window_s=60, clock=lambda: now[0])
+
+        assert limiter.hit("a") is None
+        now[0] = 59.0
+        assert limiter.hit("a") is None
+        now[0] = 60.0
+        assert limiter.hit("a") is None
+        now[0] = 61.0
+        assert limiter.hit("a") == 58
+
     def test_checking_the_wait_does_not_use_up_the_limit(self) -> None:
-        limiter = FixedWindowRateLimiter(limit=1, window_s=60, clock=lambda: 0.0)
+        limiter = SlidingWindowRateLimiter(limit=1, window_s=60, clock=lambda: 0.0)
 
         assert limiter.retry_after("a") is None
         assert limiter.retry_after("a") is None
@@ -117,7 +129,7 @@ class TestRateLimit:
         assert limiter.retry_after("a") == 60
 
     def test_each_client_has_its_own_window(self) -> None:
-        limiter = FixedWindowRateLimiter(limit=1, window_s=60, clock=lambda: 0.0)
+        limiter = SlidingWindowRateLimiter(limit=1, window_s=60, clock=lambda: 0.0)
 
         assert limiter.hit("a") is None
         assert limiter.hit("b") is None

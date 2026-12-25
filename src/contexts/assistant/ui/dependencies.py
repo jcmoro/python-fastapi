@@ -45,7 +45,7 @@ from shared.infrastructure.auth.dependencies import (
     current_principal,
     get_assistant_rate_limiter,
 )
-from shared.infrastructure.auth.rate_limit import FixedWindowRateLimiter
+from shared.infrastructure.auth.rate_limit import SlidingWindowRateLimiter
 from shared.infrastructure.auth.tokens import Principal
 from shared.infrastructure.database import get_session, session_factory
 from shared.infrastructure.settings import get_settings
@@ -188,7 +188,7 @@ def get_index_catalog_use_case(
 
 async def rate_limited_asker(
     principal: Annotated[Principal, Security(current_principal, scopes=[ASSISTANT_ASK])],
-    limiter: Annotated[FixedWindowRateLimiter, Depends(get_assistant_rate_limiter)],
+    limiter: Annotated[SlidingWindowRateLimiter, Depends(get_assistant_rate_limiter)],
 ) -> Principal:
     retry_after = limiter.hit(principal.client_id)
     if retry_after is not None:

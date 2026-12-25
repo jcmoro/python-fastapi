@@ -1,33 +1,37 @@
 import math
 import time
+from collections import deque
 from collections.abc import Callable
 
 
-class FixedWindowRateLimiter:
+class SlidingWindowRateLimiter:
     def __init__(
         self, *, limit: int, window_s: float = 60.0, clock: Callable[[], float] = time.monotonic
     ) -> None:
         self._limit = limit
         self._window_s = window_s
         self._clock = clock
-        self._windows: dict[str, tuple[float, int]] = {}
+        self._hits: dict[str, deque[float]] = {}
 
     def retry_after(self, key: str) -> int | None:
-        start, used = self._window(key, self._clock())
-        if used >= self._limit:
-            return max(1, math.ceil(start + self._window_s - self._clock()))
-        return None
+        now = self._clock()
+        return self._wait(self._recent(key, now), now)
 
     def hit(self, key: str) -> int | None:
-        wait = self.retry_after(key)
-        if wait is not None:
-            return wait
-        start, used = self._window(key, self._clock())
-        self._windows[key] = (start, used + 1)
+        now = self._clock()
+        hits = self._recent(key, now)
+        wait = self._wait(hits, now)
+        if wait is None:
+            hits.append(now)
+        return wait
+
+    def _wait(self, hits: deque[float], now: float) -> int | None:
+        if len(hits) >= self._limit:
+            return max(1, math.ceil(hits[0] + self._window_s - now))
         return None
 
-    def _window(self, key: str, now: float) -> tuple[float, int]:
-        start, used = self._windows.get(key, (now, 0))
-        if now - start >= self._window_s:
-            return now, 0
-        return start, used
+    def _recent(self, key: str, now: float) -> deque[float]:
+        hits = self._hits.setdefault(key, deque())
+        while hits and now - hits[0] >= self._window_s:
+            hits.popleft()
+        return hits
