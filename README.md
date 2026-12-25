@@ -98,7 +98,7 @@ Agent mode is off by default. Turn it on with `ASSISTANT_MODE=agent`: the agent 
 | `422`  | Empty or blank question, more than 1,000 characters, or unknown fields. |
 | `500`  | Misconfiguration: missing or invalid API key, unknown model, invalid request. |
 
-The index reflects the catalog as of the last `make reindex`. There is deliberately no indexing endpoint while the API has no authentication.
+The index reflects the catalog as of the last reindex. Locally that is the last `make reindex`; on Kubernetes the `reindex-schedule` CronJob runs it every 5 minutes, so a deleted or edited product stays in answers for at most about 5 minutes. There is deliberately no indexing endpoint while the API has no authentication.
 
 ---
 
@@ -309,7 +309,7 @@ make k8s-smoke   # GET /healthz and GET /products through the api Service
 make k8s-down    # Delete the cluster
 ```
 
-- **Manifests:** they live in [`k8s/`](k8s/) as a kustomization, with the migrate and reindex Jobs in `k8s/jobs/`. `make k8s-deploy` runs them in order and is safe to re-run.
+- **Manifests:** they live in [`k8s/`](k8s/) as a kustomization, with the migrate and reindex Jobs and the `reindex-schedule` CronJob (every 5 minutes) in `k8s/jobs/`. `make k8s-deploy` runs them in order and is safe to re-run.
 - **Secrets:** `make` creates them; `k8s/secrets.example.yaml` only documents the keys. `ANTHROPIC_API_KEY` is piped from `.env` through stdin, so it never appears in a command. Without it, `rag` mode still answers with the fallback.
 - **Embeddings:** the model is baked into the image, so the pods never download it.
 - **CI:** the `k8s` workflow runs the same deploy and smoke test on a kind cluster when the manifests, `Dockerfile`, `Makefile` or migrations change.

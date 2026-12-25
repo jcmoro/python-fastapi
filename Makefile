@@ -110,10 +110,12 @@ k8s-deploy: ## Deploy the existing fastapi-api:latest image to the kind cluster
 	$(KUBECTL) -n $(K8S_NS) wait --for=condition=complete job/migrate --timeout=180s
 	$(KUBECTL) apply -f k8s/jobs/reindex.yaml
 	$(KUBECTL) -n $(K8S_NS) wait --for=condition=complete job/reindex --timeout=180s
+	$(KUBECTL) apply -f k8s/jobs/reindex-cronjob.yaml
 	$(KUBECTL) -n $(K8S_NS) rollout restart deployment/api
 	$(KUBECTL) -n $(K8S_NS) rollout status deployment/api --timeout=300s
 
-k8s-smoke: ## Call /healthz and GET /products through the api Service
+k8s-smoke: ## Call /healthz and GET /products through the api Service; check the reindex CronJob
+	$(KUBECTL) -n $(K8S_NS) get cronjob reindex-schedule
 	$(KUBECTL) -n $(K8S_NS) port-forward svc/api 8080:8000 >/dev/null 2>&1 & pid=$$!; \
 	sleep 3; \
 	curl -fsS http://localhost:8080/healthz && echo && curl -fsS http://localhost:8080/products && echo; \
