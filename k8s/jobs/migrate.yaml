@@ -8,6 +8,11 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - {name: tmp, emptyDir: {}}
       containers:
         - name: migrate
           image: fastapi-api:latest
@@ -23,3 +28,9 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 512Mi}
             limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}

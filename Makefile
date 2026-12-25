@@ -1,10 +1,11 @@
-.PHONY: help install run up down stop sh test unit-test eval redteam-seed redteam-selftest redteam redteam-local integration-test k8s-up k8s-deploy k8s-smoke k8s-down e2e-test lint format build migrate migration migrate-test reindex
+.PHONY: help install run up down stop sh test unit-test eval redteam-seed redteam-selftest redteam redteam-local integration-test k8s-up k8s-deploy k8s-smoke k8s-down e2e-test lint lock format build migrate migration migrate-test reindex
 
 DC = docker compose
 SERVICE = api
 KIND_CLUSTER = catalog
 K8S_NS = catalog
 KUBECTL = kubectl --context kind-$(KIND_CLUSTER)
+HOST_USER = --user "$$(id -u):$$(id -g)"
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
@@ -71,7 +72,10 @@ lint: ## Run linters (ruff + pylint + mypy)
 	$(DC) run --rm --no-deps $(SERVICE) sh -lc "ruff check . && pylint src main.py && mypy src main.py"
 
 format: ## Auto-format code
-	$(DC) run --rm --no-deps $(SERVICE) ruff format .
+	$(DC) run --rm --no-deps $(HOST_USER) $(SERVICE) ruff format --no-cache .
+
+lock: ## Re-pin dependencies with hashes into requirements-dev.lock after editing pyproject.toml
+	$(DC) run --rm --no-deps $(HOST_USER) -e HOME=/tmp -v "$(CURDIR):/work" -w /work $(SERVICE) sh -lc 'pip install -q --user pip-tools==7.7.0 && python -m piptools compile -q --generate-hashes --allow-unsafe --strip-extras --extra dev --all-build-deps -o requirements-dev.lock pyproject.toml'
 
 build: ## Build the docker image
 	$(DC) build
@@ -86,7 +90,7 @@ reindex: ## Index catalog products for the assistant (incremental)
 	$(DC) run --rm $(SERVICE) python -m contexts.assistant.ui.cli.reindex
 
 migration: ## Create a new migration. Usage: make migration m="add products table"
-	$(DC) run --rm $(SERVICE) alembic revision --autogenerate -m "$(m)"
+	$(DC) run --rm $(HOST_USER) $(SERVICE) alembic revision --autogenerate -m "$(m)"
 
 k8s-up: build k8s-deploy ## Build the image and deploy it to a local kind cluster
 
