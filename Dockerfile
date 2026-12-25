@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && chown app /app
 
 COPY requirements-dev.lock ./
-RUN pip install --require-hashes --no-deps -r requirements-dev.lock
+RUN pip install --require-hashes -r requirements-dev.lock
 
 ARG EMBEDDING_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 ENV EMBEDDING_MODEL=${EMBEDDING_MODEL} \
