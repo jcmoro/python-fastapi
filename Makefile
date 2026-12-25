@@ -71,7 +71,7 @@ lint: ## Run linters (ruff + pylint + mypy)
 	$(DC) run --rm --no-deps $(SERVICE) sh -lc "ruff check . && pylint src main.py && mypy src main.py"
 
 format: ## Auto-format code
-	$(DC) run --rm --no-deps $(SERVICE) ruff format .
+	$(DC) run --rm --no-deps --user "$$(id -u):$$(id -g)" $(SERVICE) ruff format --no-cache .
 
 lock: ## Re-pin dependencies with hashes into requirements-dev.lock after editing pyproject.toml
 	$(DC) run --rm --no-deps --user root -v "$(CURDIR):/work" -w /work $(SERVICE) sh -lc 'pip install -q pip-tools==7.7.0 && pip-compile -q --generate-hashes --allow-unsafe --strip-extras --extra dev --all-build-deps -o requirements-dev.lock pyproject.toml'
@@ -89,7 +89,7 @@ reindex: ## Index catalog products for the assistant (incremental)
 	$(DC) run --rm $(SERVICE) python -m contexts.assistant.ui.cli.reindex
 
 migration: ## Create a new migration. Usage: make migration m="add products table"
-	$(DC) run --rm $(SERVICE) alembic revision --autogenerate -m "$(m)"
+	$(DC) run --rm --user "$$(id -u):$$(id -g)" $(SERVICE) alembic revision --autogenerate -m "$(m)"
 
 k8s-up: build k8s-deploy ## Build the image and deploy it to a local kind cluster
 

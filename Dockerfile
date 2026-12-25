@@ -9,7 +9,9 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --no-create-home app \
+    && chown app /app
 
 COPY requirements-dev.lock ./
 RUN pip install --require-hashes --no-deps -r requirements-dev.lock
@@ -30,6 +32,8 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 
 RUN pip install --no-deps --no-build-isolation -e .
+
+USER 10001
 
 EXPOSE 8000
 
