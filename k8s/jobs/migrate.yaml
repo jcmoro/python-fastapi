@@ -24,7 +24,7 @@ spec:
           env:
             - name: DATABASE_URL
               valueFrom:
-                secretKeyRef: {name: catalog-db, key: DATABASE_URL}
+                secretKeyRef: {name: catalog-db, key: MIGRATE_DATABASE_URL}
           resources:
             requests: {cpu: 100m, memory: 512Mi}
             limits: {memory: 1Gi}

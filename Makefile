@@ -100,8 +100,9 @@ k8s-deploy: ## Deploy the existing fastapi-api:latest image to the kind cluster
 	$(KUBECTL) apply -f k8s/namespace.yaml
 	$(KUBECTL) -n $(K8S_NS) create secret generic catalog-db \
 		--from-literal=POSTGRES_USER=catalog --from-literal=POSTGRES_PASSWORD=catalog \
-		--from-literal=POSTGRES_DB=catalog \
-		--from-literal=DATABASE_URL=postgresql+asyncpg://catalog:catalog@db:5432/catalog \
+		--from-literal=POSTGRES_DB=catalog --from-literal=APP_DB_PASSWORD=catalog_app \
+		--from-literal=MIGRATE_DATABASE_URL=postgresql+asyncpg://catalog:catalog@db:5432/catalog \
+		--from-literal=DATABASE_URL=postgresql+asyncpg://catalog_app:catalog_app@db:5432/catalog \
 		--dry-run=client -o yaml | $(KUBECTL) apply -f -
 	(grep '^ANTHROPIC_API_KEY=' .env 2>/dev/null || true) | $(KUBECTL) -n $(K8S_NS) create secret generic assistant-llm \
 		--from-env-file=/dev/stdin --dry-run=client -o yaml | $(KUBECTL) apply -f -
