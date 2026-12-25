@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, String
+from sqlalchemy import DateTime, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from shared.infrastructure.db_base import Base
@@ -9,6 +9,7 @@ from shared.infrastructure.db_base import Base
 
 class ProductModel(Base):
     __tablename__ = "products"
+    __table_args__ = (Index("ix_products_created_at_id", "created_at", "id"),)
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
     sku: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)

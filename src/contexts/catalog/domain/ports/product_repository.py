@@ -6,7 +6,8 @@ from contexts.catalog.domain.product import Product
 
 class ProductRepository(ABC):
     @abstractmethod
-    async def add(self, product: Product) -> None: ...
+    async def add(self, product: Product) -> None:
+        """Raises DuplicateSkuError if another product already holds the SKU."""
 
     @abstractmethod
     async def get(self, product_id: UUID) -> Product | None: ...
@@ -19,6 +20,3 @@ class ProductRepository(ABC):
 
     @abstractmethod
     async def delete(self, product_id: UUID) -> None: ...
-
-    @abstractmethod
-    async def exists_sku(self, sku: str) -> bool: ...
