@@ -1,4 +1,4 @@
-.PHONY: help install run up down stop sh test unit-test eval redteam-seed redteam-selftest redteam redteam-local integration-test k8s-up k8s-deploy k8s-smoke k8s-down e2e-test lint format build migrate migration migrate-test reindex
+.PHONY: help install run up down stop sh test unit-test eval redteam-seed redteam-selftest redteam redteam-local integration-test k8s-up k8s-deploy k8s-smoke k8s-down e2e-test lint lock format build migrate migration migrate-test reindex
 
 DC = docker compose
 SERVICE = api
@@ -72,6 +72,9 @@ lint: ## Run linters (ruff + pylint + mypy)
 
 format: ## Auto-format code
 	$(DC) run --rm --no-deps $(SERVICE) ruff format .
+
+lock: ## Re-pin dependencies with hashes into requirements-dev.lock after editing pyproject.toml
+	$(DC) run --rm --no-deps --user root -v "$(CURDIR):/work" -w /work $(SERVICE) sh -lc 'pip install -q pip-tools==7.7.0 && pip-compile -q --generate-hashes --allow-unsafe --strip-extras --extra dev --all-build-deps -o requirements-dev.lock pyproject.toml'
 
 build: ## Build the docker image
 	$(DC) build
