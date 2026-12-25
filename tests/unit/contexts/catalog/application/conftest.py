@@ -2,6 +2,7 @@ from uuid import UUID
 
 import pytest
 
+from contexts.catalog.domain.exceptions import DuplicateSkuError
 from contexts.catalog.domain.ports.product_repository import ProductRepository
 from contexts.catalog.domain.product import Product
 
@@ -13,6 +14,8 @@ class FakeProductRepository(ProductRepository):
         self._items: dict[UUID, Product] = {}
 
     async def add(self, product: Product) -> None:
+        if any(p.sku == product.sku for p in self._items.values()):
+            raise DuplicateSkuError(f"product with sku '{product.sku}' already exists")
         self._items[product.id] = product
 
     async def get(self, product_id: UUID) -> Product | None:
@@ -27,9 +30,6 @@ class FakeProductRepository(ProductRepository):
 
     async def delete(self, product_id: UUID) -> None:
         self._items.pop(product_id, None)
-
-    async def exists_sku(self, sku: str) -> bool:
-        return any(p.sku == sku for p in self._items.values())
 
 
 @pytest.fixture

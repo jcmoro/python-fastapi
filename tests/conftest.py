@@ -1,5 +1,7 @@
 from collections.abc import AsyncIterator, Callable, Iterator
+from datetime import datetime
 from itertools import count
+from uuid import UUID
 
 import pytest
 import pytest_asyncio
@@ -29,12 +31,16 @@ def make_product() -> Callable[..., Product]:
         name: str = "Test Widget",
         price_cents: int = 1000,
         currency: str = "EUR",
+        product_id: UUID | None = None,
+        created_at: datetime | None = None,
     ) -> Product:
         return Product.create(
             sku=sku or f"SKU-{next(counter)}",
             name=name,
             price_cents=price_cents,
             currency=currency,
+            product_id=product_id,
+            created_at=created_at,
         )
 
     return _factory

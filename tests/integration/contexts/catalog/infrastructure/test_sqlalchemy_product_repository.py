@@ -48,21 +48,6 @@ class TestAddAndGet:
         assert await product_repository.get(uuid4()) is None
 
 
-class TestExistsSku:
-    async def test_returns_true_after_add(
-        self,
-        product_repository: ProductRepository,
-        make_product: Callable[..., Product],
-    ) -> None:
-        await product_repository.add(make_product(sku="SKU-EXISTS"))
-
-        assert await product_repository.exists_sku("SKU-EXISTS") is True
-
-    async def test_returns_false_when_missing(
-        self, product_repository: ProductRepository
-    ) -> None:
-        assert await product_repository.exists_sku("NOT-THERE") is False
-
 
 class TestList:
     async def test_returns_paginated_results_ordered_by_created_at(
@@ -81,17 +66,15 @@ class TestList:
         assert [p.id for p in second_page] == [p.id for p in products[2:4]]
 
     async def test_products_created_at_the_same_instant_keep_a_stable_order(
-        self, product_repository: ProductRepository
+        self,
+        product_repository: ProductRepository,
+        make_product: Callable[..., Product],
     ) -> None:
         instant = datetime(2026, 12, 25, tzinfo=timezone.utc)
         later_id = UUID(int=2)
         earlier_id = UUID(int=1)
-        for product_id, sku in ((later_id, "SKU-TIE-B"), (earlier_id, "SKU-TIE-A")):
-            await product_repository.add(
-                Product.create(
-                    sku=sku, name="Tie", price_cents=1, product_id=product_id, created_at=instant
-                )
-            )
+        for product_id in (later_id, earlier_id):
+            await product_repository.add(make_product(product_id=product_id, created_at=instant))
 
         listed = await product_repository.list(limit=10, offset=0)
 

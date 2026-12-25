@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import delete, exists, select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,8 +53,3 @@ class SqlAlchemyProductRepository(ProductRepository):
             delete(ProductModel).where(ProductModel.id == product_id)
         )
         await self._session.flush()
-
-    async def exists_sku(self, sku: str) -> bool:
-        stmt = select(exists().where(ProductModel.sku == sku))
-        result = await self._session.execute(stmt)
-        return bool(result.scalar())

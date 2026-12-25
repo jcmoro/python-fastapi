@@ -20,6 +20,3 @@ class ProductRepository(ABC):
 
     @abstractmethod
     async def delete(self, product_id: UUID) -> None: ...
-
-    @abstractmethod
-    async def exists_sku(self, sku: str) -> bool: ...
