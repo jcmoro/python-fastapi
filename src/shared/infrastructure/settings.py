@@ -5,12 +5,24 @@ from pydantic import BaseModel, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MIN_JWT_SECRET_LENGTH = 32
+MIN_CLIENT_SECRET_LENGTH = 32
 
 
 class AuthClientSettings(BaseModel):
     client_id: str = Field(..., min_length=1, description="OAuth2 client identifier.")
-    client_secret: SecretStr = Field(..., description="OAuth2 client secret.")
+    client_secret: SecretStr = Field(
+        ..., description=f"OAuth2 client secret, at least {MIN_CLIENT_SECRET_LENGTH} characters."
+    )
     scopes: list[str] = Field(default_factory=list, description="Scopes the client may request.")
+
+    @field_validator("client_secret")
+    @classmethod
+    def _long_enough(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < MIN_CLIENT_SECRET_LENGTH:
+            raise ValueError(
+                f"client_secret must be at least {MIN_CLIENT_SECRET_LENGTH} characters"
+            )
+        return value
 
 
 class Settings(BaseSettings):
@@ -133,6 +145,12 @@ class Settings(BaseSettings):
     )
     assistant_rate_limit_per_minute: int = Field(
         default=10, ge=1, description="Questions per minute and client on /assistant/ask."
+    )
+    auth_token_failures_per_minute: int = Field(
+        default=5,
+        ge=1,
+        description="Failed /auth/token requests per minute and configured client before "
+        "the endpoint answers 429 for that client, even with the right secret.",
     )
 
     @field_validator("jwt_secret")

@@ -18,14 +18,17 @@ from shared.infrastructure.database import get_session
 from shared.infrastructure.settings import get_settings
 
 E2E_JWT_SECRET = "e2e-signing-key-that-is-long-enough-for-hs256"
+ADMIN_SECRET = "e2e-admin-secret-at-least-32-characters"
+CATALOG_SECRET = "e2e-catalog-secret-at-least-32-characters"
+ASKER_SECRET = "e2e-asker-secret-at-least-32-characters"
 E2E_CLIENTS = [
     {
         "client_id": "e2e-admin",
-        "client_secret": "admin-secret",
+        "client_secret": ADMIN_SECRET,
         "scopes": ["catalog:write", "assistant:ask"],
     },
-    {"client_id": "e2e-catalog", "client_secret": "catalog-secret", "scopes": ["catalog:write"]},
-    {"client_id": "e2e-asker", "client_secret": "asker-secret", "scopes": ["assistant:ask"]},
+    {"client_id": "e2e-catalog", "client_secret": CATALOG_SECRET, "scopes": ["catalog:write"]},
+    {"client_id": "e2e-asker", "client_secret": ASKER_SECRET, "scopes": ["assistant:ask"]},
 ]
 
 

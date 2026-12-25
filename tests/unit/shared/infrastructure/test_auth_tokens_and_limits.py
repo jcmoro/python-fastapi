@@ -7,6 +7,7 @@ from shared.infrastructure.auth.rate_limit import FixedWindowRateLimiter
 from shared.infrastructure.auth.tokens import InvalidTokenError, TokenService
 from shared.infrastructure.settings import AuthClientSettings
 
+CLIENT_SECRET = "secret-a-that-is-at-least-32-characters"
 SECRET = "unit-signing-key-long-enough-for-hs256-and-for-the-hs512-forgery-test"
 
 
@@ -107,6 +108,14 @@ class TestRateLimit:
         now[0] = 60.0
         assert limiter.hit("a") is None
 
+    def test_checking_the_wait_does_not_use_up_the_limit(self) -> None:
+        limiter = FixedWindowRateLimiter(limit=1, window_s=60, clock=lambda: 0.0)
+
+        assert limiter.retry_after("a") is None
+        assert limiter.retry_after("a") is None
+        assert limiter.hit("a") is None
+        assert limiter.retry_after("a") == 60
+
     def test_each_client_has_its_own_window(self) -> None:
         limiter = FixedWindowRateLimiter(limit=1, window_s=60, clock=lambda: 0.0)
 
@@ -118,17 +127,17 @@ class TestRateLimit:
 class TestClients:
     CLIENTS = (
         AuthClientSettings(
-            client_id="a", client_secret=SecretStr("secret-a"), scopes=["catalog:write"]
+            client_id="a", client_secret=SecretStr(CLIENT_SECRET), scopes=["catalog:write"]
         ),
     )
 
     def test_a_known_client_with_its_secret_is_authenticated(self) -> None:
-        client = authenticate(self.CLIENTS, "a", "secret-a")
+        client = authenticate(self.CLIENTS, "a", CLIENT_SECRET)
 
         assert client is not None and client.client_id == "a"
 
     @pytest.mark.parametrize(
-        ("client_id", "secret"), [("a", "wrong"), ("b", "secret-a"), ("a", "")]
+        ("client_id", "secret"), [("a", "wrong"), ("b", CLIENT_SECRET), ("a", "")]
     )
     def test_a_wrong_client_or_secret_is_not(self, client_id: str, secret: str) -> None:
         assert authenticate(self.CLIENTS, client_id, secret) is None

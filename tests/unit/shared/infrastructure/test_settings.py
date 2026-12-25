@@ -1,7 +1,11 @@
-import pytest
-from pydantic import ValidationError
+import json
 
-from shared.infrastructure.settings import Settings
+import pytest
+from pydantic import SecretStr, ValidationError
+
+from shared.infrastructure.settings import AuthClientSettings, Settings
+
+CLIENT_SECRET = "client-secret-that-is-at-least-32-characters"
 
 
 class TestRagTopK:
@@ -29,10 +33,16 @@ class TestJwtSecret:
     def test_auth_clients_are_read_from_json(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv(
             "AUTH_CLIENTS",
-            '[{"client_id": "a", "client_secret": "s", "scopes": ["assistant:ask"]}]',
+            json.dumps(
+                [{"client_id": "a", "client_secret": CLIENT_SECRET, "scopes": ["assistant:ask"]}]
+            ),
         )
 
         [client] = Settings().auth_clients
 
         assert client.client_id == "a" and client.scopes == ["assistant:ask"]
-        assert client.client_secret.get_secret_value() == "s"
+        assert client.client_secret.get_secret_value() == CLIENT_SECRET
+
+    def test_a_short_client_secret_is_rejected(self) -> None:
+        with pytest.raises(ValidationError, match="client_secret"):
+            AuthClientSettings(client_id="a", client_secret=SecretStr("too-short"), scopes=[])

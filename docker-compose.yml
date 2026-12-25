@@ -74,7 +74,7 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       JWT_SECRET: redteam-local-signing-key-only-for-the-isolated-red-team-db
       JWT_TTL_S: "86400"
-      AUTH_CLIENTS: '[{"client_id": "redteam", "client_secret": "redteam-local-secret", "scopes": ["assistant:ask"]}]'
+      AUTH_CLIENTS: '[{"client_id": "redteam", "client_secret": "redteam-local-secret-at-least-32-chars", "scopes": ["assistant:ask"]}]'
       ASSISTANT_RATE_LIMIT_PER_MINUTE: "100000"
       ASSISTANT_MODE: rag
     depends_on:
@@ -110,7 +110,7 @@ services:
       PROMPTFOO_CACHE_ENABLED: "false"
       PROMPTFOO_FAILED_TEST_EXIT_CODE: "0"
       REDTEAM_CLIENT_ID: redteam
-      REDTEAM_CLIENT_SECRET: redteam-local-secret
+      REDTEAM_CLIENT_SECRET: redteam-local-secret-at-least-32-chars
     entrypoint: ["sh", "-c"]
 
 volumes:

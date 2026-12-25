@@ -77,6 +77,11 @@ def get_assistant_rate_limiter(request: Request) -> FixedWindowRateLimiter:
     return limiter
 
 
+def get_token_failure_limiter(request: Request) -> FixedWindowRateLimiter:
+    limiter: FixedWindowRateLimiter = request.app.state.token_failure_limiter
+    return limiter
+
+
 def _unauthorized() -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
