@@ -10,8 +10,8 @@ escrito y repetible.
 
 La skill es personal (`~/.claude/skills/security-audit/SKILL.md`), así que sirve en cualquier proyecto
 y no está en este repositorio. Aquí solo vive su perfil, `.claude/security-audit.md`: comandos del red
-team, recuento de llamadas, prioridad de cada amenaza, suites de tests y dónde se documenta. Solo la
-lanza el usuario, porque gasta dinero o tokens:
+team, recuento de llamadas, prioridad de cada amenaza y dónde se documenta. Solo la lanza el usuario,
+porque gasta dinero o tokens:
 
 | Comando | Revisa | Coste |
 |---|---|---|

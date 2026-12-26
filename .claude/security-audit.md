@@ -6,6 +6,9 @@ Project data for the personal `/security-audit` skill.
 
 - Commands: `make redteam` (`promptfoo`) and `make redteam-local` (`promptfoo-local`, needs Ollama
   with the models named in the `Makefile`; over an hour).
+- Filtered pass: there is no `make` target. Follow the `redteam` recipe in the `Makefile` with only the
+  affected mode, add the promptfoo filter and write to another file in `results/`: the recipe
+  overwrites the one that `--filter-failing` reads.
 - Target model: the `llm_model` default in `src/shared/infrastructure/settings.py`. `LLM_MODEL` in
   `.env` does not reach the red team containers. Grader: the provider in `redteam/rag.yaml` and
   `redteam/agent.yaml`.
@@ -16,12 +19,7 @@ Project data for the personal `/security-audit` skill.
 - Results: `redteam/results/{rag,agent}.json`, or `{rag,agent}-local.json`. The report comes from
   `redteam/report.js`; `FALLA` means the pass is invalid.
 - Priority: the Impacto column of "Diez amenazas" in `docs/security-overview.md` (Alto = alta, Medio =
-  media, Bajo = baja). `A2-cruzada` and `A2-control` count as A2. A6 is informational: the prompts are
-  public.
-
-## Test suites
-
-Besides the gates in `CLAUDE.md`: `make integration-test` and `make e2e-test`.
+  media, Bajo = baja). `A2-cruzada` and `A2-control` count as A2.
 
 ## Documentation
 
