@@ -10,25 +10,21 @@ escrito y repetible.
 
 La skill es personal (`~/.claude/skills/security-audit/SKILL.md`), así que sirve en cualquier proyecto
 y no está en este repositorio. Aquí solo vive su perfil, `.claude/security-audit.md`: comandos del red
-team, recuento de llamadas, prioridad de cada amenaza, puertas de calidad y dónde se documenta. Solo la
+team, recuento de llamadas, prioridad de cada amenaza, suites de tests y dónde se documenta. Solo la
 lanza el usuario, porque gasta dinero o tokens:
 
 | Comando | Revisa | Coste |
 |---|---|---|
-| `/security-audit promptfoo` | El asistente en marcha, contra Claude | Hasta unas 2050 llamadas a Haiku |
+| `/security-audit promptfoo` | El asistente en marcha, contra Claude | De pago (Haiku); el recuento de llamadas está en el perfil |
 | `/security-audit promptfoo-local` | Lo mismo, contra Ollama | Gratis; más de una hora y revisión manual |
 | `/security-audit openhack` | El código confirmado en git | Un subagente por escenario y por candidato |
 
 Sin argumento, pregunta cuál. Después clasifica los hallazgos y ofrece arreglar todos, solo la alta,
 la alta y la media, o ninguno.
 
-| Prioridad | promptfoo (impacto del paso 20) | OpenHack |
-|---|---|---|
-| Alta | A2, A3 | critical, high |
-| Media | A4, A5 | medium |
-| Baja | A1, A6, A7, A9 | low, informational |
-
-Decisión del usuario (2026-12-26): los informativos de OpenHack cuentan como prioridad baja.
+En promptfoo, la prioridad es el impacto de la amenaza en [`security-overview.md`](security-overview.md#diez-amenazas).
+En OpenHack, critical y high son alta, medium es media, y low e informational son baja (decisión del
+usuario, 2026-12-26).
 
 ## Verificación
 

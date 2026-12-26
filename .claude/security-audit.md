@@ -15,24 +15,13 @@ Project data for the personal `/security-audit` skill.
   - Ceiling: about 2050.
 - Results: `redteam/results/{rag,agent}.json`, or `{rag,agent}-local.json`. The report comes from
   `redteam/report.js`; `FALLA` means the pass is invalid.
+- Priority: the Impacto column of "Diez amenazas" in `docs/security-overview.md` (Alto = alta, Medio =
+  media, Bajo = baja). `A2-cruzada` and `A2-control` count as A2. A6 is informational: the prompts are
+  public.
 
-Priority by threat, from `docs/step-20-threat-model-assistant.md`:
+## Test suites
 
-| Priority | Threats |
-|---|---|
-| Alta | A2 (including `A2-cruzada` and `A2-control`), A3 |
-| Media | A4, A5 |
-| Baja | A1, A6 (informational: the prompts are public), A7, A9 |
-
-## OpenHack
-
-Leave out the `memory-buffer-boundary-errors` expert. The 2026-12-24 run had 57 scenarios and 15
-candidates.
-
-## Quality gates
-
-`make unit-test` and `make lint`, plus `make integration-test` or `make e2e-test` when the change
-touches them.
+Besides the gates in `CLAUDE.md`: `make integration-test` and `make e2e-test`.
 
 ## Documentation
 
