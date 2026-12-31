@@ -93,6 +93,25 @@ Del triage salieron **11 hallazgos: 4 bajos y 7 informativos, ninguno medio ni m
 - No hay fugas en las respuestas ni en los manejadores de errores.
 - No hay path traversal en los scripts del red team.
 
+### Segunda revisión
+
+El 31 de diciembre de 2026 se repitió la revisión con el servidor MCP ya incluido, usando Opus 5.6.
+Se revisaron 37 escenarios y 12 candidatos. Salieron **7 hallazgos: 2 bajos y 5 informativos**,
+ninguno en el servidor MCP. El detalle está en el [paso 27](step-27-openhack-second-review.md).
+
+| Hallazgo | Impacto | Dónde | Estado |
+|---|---|---|---|
+| Peticiones sin límite de tamaño: una anónima de 48 MB mata el proceso | Bajo | `main.py` | Arreglado: 413 a partir de 64 KiB (paso 27) |
+| `/auth/token` guarda para siempre los `client_id` inventados | Bajo | `shared/infrastructure/auth/rate_limit.py` | Arreglado: consultar ya no guarda nada (paso 27) |
+| `make k8s-deploy` fija `catalog/catalog` para el superusuario | Informativo | `Makefile` | Sin arreglar |
+| `catalog_app` puede escribir en `alembic_version` | Informativo | `k8s/postgres.yaml` | Sin arreglar |
+| 32.768 borrados o más entre dos reindexaciones hacen fallar las siguientes | Informativo | `assistant/application/use_cases/index_catalog.py` | Sin arreglar |
+| La reindexación carga todo el catálogo en memoria | Informativo | `assistant/application/use_cases/index_catalog.py` | Sin arreglar |
+| Una ráfaga de un cliente deja a otro sin recomendación en modo agente | Informativo | `assistant/infrastructure/llm/claude_candidate_assessor.py` | Sin arreglar |
+
+`validate-run` de OpenHack termina con error por un script de la propia herramienta (51 líneas, con un
+máximo de 50); no señala nada en los datos de la revisión.
+
 ## Lo que queda
 
 - Confirmar los arreglos y RT-0004 con `make redteam` contra Haiku.
