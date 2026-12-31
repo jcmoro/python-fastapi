@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MIN_JWT_SECRET_LENGTH = 32
 MIN_CLIENT_SECRET_LENGTH = 32
+HNSW_MAX_RESULTS = 40
 
 
 class AuthClientSettings(BaseModel):
@@ -125,9 +126,10 @@ class Settings(BaseSettings):
     rag_top_k: int = Field(
         default=5,
         gt=0,
-        le=40,
-        description="Number of catalog documents retrieved per question. At most 40: the "
-        "HNSW index returns up to hnsw.ef_search (default 40) candidates per query.",
+        le=HNSW_MAX_RESULTS,
+        description="Number of catalog documents retrieved per question. "
+        f"At most {HNSW_MAX_RESULTS}: the HNSW index returns up to "
+        "hnsw.ef_search (default 40) candidates per query.",
     )
     jwt_secret: SecretStr | None = Field(
         default=None,

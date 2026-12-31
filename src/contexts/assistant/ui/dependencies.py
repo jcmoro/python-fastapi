@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from contexts.assistant.application.use_cases.ask_assistant import AskAssistant
 from contexts.assistant.application.use_cases.index_catalog import IndexCatalog
 from contexts.assistant.application.use_cases.recommend_candidate import RecommendCandidate
+from contexts.assistant.application.use_cases.search_products import SearchProducts
 from contexts.assistant.domain.ports.candidate_assessor import CandidateAssessor
 from contexts.assistant.domain.ports.catalog_agent import CatalogAgent
 from contexts.assistant.domain.ports.catalog_reader import CatalogReader
@@ -176,6 +177,13 @@ def clear_anthropic_dependants() -> None:
     for provider in (get_llm_client, get_candidate_assessor, get_catalog_agent):
         provider.cache_clear()
     get_anthropic_client.cache_clear()
+
+
+def get_search_products_use_case(
+    embedding_client: Annotated[EmbeddingClient, Depends(get_embedding_client)],
+    document_search: Annotated[DocumentSearch, Depends(get_document_search)],
+) -> SearchProducts:
+    return SearchProducts(embedding_client, document_search)
 
 
 def get_index_catalog_use_case(

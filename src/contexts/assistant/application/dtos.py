@@ -16,6 +16,12 @@ class AskCommand:
 
 
 @dataclass(frozen=True, slots=True)
+class SearchProductsQuery:
+    question: str
+    limit: int
+
+
+@dataclass(frozen=True, slots=True)
 class UsageDTO:
     model: str
     input_tokens: int

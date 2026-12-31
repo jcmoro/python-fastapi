@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends
@@ -12,7 +14,7 @@ from contexts.catalog.domain.ports.product_repository import ProductRepository
 from contexts.catalog.infrastructure.persistence.sqlalchemy_product_repository import (
     SqlAlchemyProductRepository,
 )
-from shared.infrastructure.database import get_session
+from shared.infrastructure.database import get_session, session_scope
 
 
 def get_product_repository(
@@ -37,6 +39,18 @@ def get_list_products_use_case(
     repository: Annotated[ProductRepository, Depends(get_product_repository)],
 ) -> ListProducts:
     return ListProducts(repository)
+
+
+@asynccontextmanager
+async def get_product_scope() -> AsyncIterator[GetProduct]:
+    async with session_scope() as session:
+        yield get_get_product_use_case(get_product_repository(session))
+
+
+@asynccontextmanager
+async def list_products_scope() -> AsyncIterator[ListProducts]:
+    async with session_scope() as session:
+        yield get_list_products_use_case(get_product_repository(session))
 
 
 def get_update_product_use_case(

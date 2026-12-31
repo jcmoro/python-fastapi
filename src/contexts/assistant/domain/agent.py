@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID
 
 from contexts.assistant.domain.exceptions import LLMUnavailableError
@@ -7,7 +7,7 @@ from contexts.assistant.domain.retrieved_document import RetrievedDocument
 from contexts.assistant.domain.selection import SelectionReason
 
 
-class AgentStopReason(str, Enum):
+class AgentStopReason(StrEnum):
     ANSWERED = "answered"
     MAX_STEPS = "max_steps"
     MODEL_INCOMPLETE = "model_incomplete"

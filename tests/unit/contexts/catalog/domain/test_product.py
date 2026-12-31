@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -25,7 +25,7 @@ class TestCreate:
         product = Product.create(sku="SKU-1", name="Widget", price_cents=999)
 
         assert product.created_at.tzinfo is not None
-        assert product.created_at.utcoffset() == datetime.now(timezone.utc).utcoffset()
+        assert product.created_at.utcoffset() == datetime.now(UTC).utcoffset()
 
     def test_defaults_currency_to_eur(self) -> None:
         product = Product.create(sku="SKU-1", name="Widget", price_cents=999)

@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID
 
 from contexts.assistant.domain.candidate import Assessment, Candidate, RubricAnswers
 
 
-class SelectionReason(str, Enum):
+class SelectionReason(StrEnum):
     CHOSEN = "chosen"
     BELOW_THRESHOLD = "below_threshold"
     NO_ASSESSMENTS = "no_assessments"

@@ -1,4 +1,4 @@
-.PHONY: help install run up down stop sh test unit-test eval redteam-seed redteam-selftest redteam redteam-local integration-test k8s-up k8s-deploy k8s-smoke k8s-down e2e-test lint lock format build migrate migration migrate-test reindex
+.PHONY: help install run up down stop sh test unit-test eval redteam-seed redteam-selftest redteam redteam-local integration-test k8s-up k8s-deploy k8s-smoke k8s-down e2e-test lint lock format build migrate migration migrate-test reindex mcp
 
 DC = docker compose
 SERVICE = api
@@ -88,6 +88,9 @@ migrate-test: ## Apply migrations to the test database
 
 reindex: ## Index catalog products for the assistant (incremental)
 	$(DC) run --rm $(SERVICE) python -m contexts.assistant.ui.cli.reindex
+
+mcp: ## Run the read-only MCP server over stdio (for MCP clients; see docs/step-26-mcp-server.md)
+	@$(DC) run --rm -T $(SERVICE) python -m mcp_server
 
 migration: ## Create a new migration. Usage: make migration m="add products table"
 	$(DC) run --rm $(HOST_USER) $(SERVICE) alembic revision --autogenerate -m "$(m)"
