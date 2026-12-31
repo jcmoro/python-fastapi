@@ -1,6 +1,8 @@
+import json
 from collections.abc import Awaitable, Callable
 from uuid import UUID, uuid4
 
+import pytest
 from httpx import AsyncClient
 
 from contexts.catalog.domain.product import Product
@@ -105,6 +107,28 @@ class TestErrorPaths:
         assert response.status_code == 422
         assert "currency" in response.json()["detail"].lower()
 
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("price_cents", 2**31),
+            ("name", "a\x00b"),
+            ("sku", "a\x00b"),
+            ("name", "\ud800"),
+        ],
+    )
+    async def test_post_returns_422_on_values_that_cannot_be_stored(
+        self, async_client: AsyncClient, field: str, value: str | int
+    ) -> None:
+        payload = {"sku": "S", "name": "N", "price_cents": 1, field: value}
+
+        response = await async_client.post(
+            "/products",
+            content=json.dumps(payload),
+            headers={"Content-Type": "application/json"},
+        )
+
+        assert response.status_code == 422
+
     async def test_post_returns_422_on_extra_field(self, async_client: AsyncClient) -> None:
         # Schema is configured with extra="forbid".
         payload = {
@@ -152,6 +176,21 @@ class TestListProducts:
 
     async def test_returns_422_on_invalid_limit(self, async_client: AsyncClient) -> None:
         response = await async_client.get("/products?limit=0")
+
+        assert response.status_code == 422
+
+    async def test_returns_an_empty_page_at_the_highest_offset(
+        self, async_client: AsyncClient
+    ) -> None:
+        response = await async_client.get(f"/products?offset={2**63 - 1}")
+
+        assert response.status_code == 200
+        assert response.json() == []
+
+    async def test_returns_422_when_the_offset_is_too_large(
+        self, async_client: AsyncClient
+    ) -> None:
+        response = await async_client.get(f"/products?offset={2**63}")
 
         assert response.status_code == 422
 

@@ -48,7 +48,9 @@ async def test_lists_the_requested_page(
     assert [p["id"] for p in result.structured_content["result"]] == [str(expected[0].id)]
 
 
-@pytest.mark.parametrize("arguments", [{"limit": 0}, {"limit": 201}, {"offset": -1}])
+@pytest.mark.parametrize(
+    "arguments", [{"limit": 0}, {"limit": 201}, {"offset": -1}, {"offset": 2**63}]
+)
 async def test_rejects_a_page_out_of_bounds(
     repository: FakeProductRepository, arguments: dict[str, int]
 ) -> None:
