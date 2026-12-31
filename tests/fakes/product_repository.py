@@ -1,7 +1,5 @@
 from uuid import UUID
 
-import pytest
-
 from contexts.catalog.domain.exceptions import DuplicateSkuError
 from contexts.catalog.domain.ports.product_repository import ProductRepository
 from contexts.catalog.domain.product import Product
@@ -33,8 +31,3 @@ class FakeProductRepository(ProductRepository):
 
     async def delete(self, product_id: UUID) -> None:
         self._items.pop(product_id, None)
-
-
-@pytest.fixture
-def repository() -> FakeProductRepository:
-    return FakeProductRepository()

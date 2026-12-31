@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from contexts.catalog.domain.exceptions import InvalidProductError
@@ -43,7 +43,7 @@ class Product:
             name=name.strip(),
             price_cents=price_cents,
             currency=currency.upper(),
-            created_at=created_at or datetime.now(timezone.utc),
+            created_at=created_at or datetime.now(UTC),
         )
 
     def with_changes(

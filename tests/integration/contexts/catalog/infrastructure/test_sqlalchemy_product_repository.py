@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -70,7 +70,7 @@ class TestList:
         product_repository: ProductRepository,
         make_product: Callable[..., Product],
     ) -> None:
-        instant = datetime(2026, 12, 25, tzinfo=timezone.utc)
+        instant = datetime(2026, 12, 25, tzinfo=UTC)
         later_id = UUID(int=2)
         earlier_id = UUID(int=1)
         for product_id in (later_id, earlier_id):

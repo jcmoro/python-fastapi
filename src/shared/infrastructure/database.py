@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends
@@ -36,4 +37,5 @@ async def get_session() -> AsyncIterator[AsyncSession]:
             raise
 
 
+session_scope = asynccontextmanager(get_session)
 SessionDependency = Annotated[AsyncSession, Depends(get_session, scope="function")]

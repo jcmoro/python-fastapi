@@ -4,6 +4,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Security, status
 
 from contexts.catalog.application.dtos import (
+    DEFAULT_PAGE_SIZE,
+    MAX_PAGE_SIZE,
     CreateProductCommand,
     ListProductsQuery,
     UpdateProductCommand,
@@ -22,6 +24,7 @@ from contexts.catalog.ui.dependencies import (
 )
 from contexts.catalog.ui.schemas import ProductCreate, ProductResponse, ProductUpdate
 from shared.infrastructure.auth.dependencies import AUTH_RESPONSES, CATALOG_WRITE, current_principal
+from shared.infrastructure.request_limits import BODY_LIMIT_RESPONSES
 
 router = APIRouter(prefix="/products", tags=["catalog"])
 
@@ -37,6 +40,7 @@ CATALOG_WRITER = [Security(current_principal, scopes=[CATALOG_WRITE])]
     dependencies=CATALOG_WRITER,
     responses={
         **AUTH_RESPONSES,
+        **BODY_LIMIT_RESPONSES,
         409: {"description": "A product with the same SKU already exists."},
         422: {"description": "Invalid product fields."},
     },
@@ -64,7 +68,7 @@ async def create_product_endpoint(
 )
 async def list_products_endpoint(
     use_case: Annotated[ListProducts, Depends(get_list_products_use_case)],
-    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[ProductResponse]:
     dtos = await use_case.execute(ListProductsQuery(limit=limit, offset=offset))
@@ -96,6 +100,7 @@ async def get_product_endpoint(
     dependencies=CATALOG_WRITER,
     responses={
         **AUTH_RESPONSES,
+        **BODY_LIMIT_RESPONSES,
         404: {"description": "Product not found."},
         422: {"description": "Invalid product fields."},
     },

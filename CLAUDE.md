@@ -95,7 +95,7 @@ Dependencies always point **inward**. The domain never imports framework, ORM, o
 
 ## Conventions
 
-- Python ≥ 3.10, type hints required, **avoid `Any`**.
+- Python ≥ 3.11, type hints required, **avoid `Any`**.
 - `snake_case` modules/functions/variables, `PascalCase` classes, `*DTO` suffix for data transfer objects.
 - DTOs are data-only (no business logic), immutable where possible.
 - JSON serialization is FastAPI's native path (Pydantic core). `ORJSONResponse` was removed in favour of the framework default once FastAPI 0.130+ deprecated it.
