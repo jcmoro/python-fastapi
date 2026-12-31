@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID
 
 from contexts.assistant.domain.assessment_usage import AssessmentUsage
@@ -37,7 +37,7 @@ class RubricAnswers:
                 raise InvalidAssessmentError(f"{name} must be a probability in [0, 1]")
 
 
-class AssessmentFailure(str, Enum):
+class AssessmentFailure(StrEnum):
     INVALID_SAMPLE = "invalid_sample"
     ERROR = "error"
     DEADLINE = "deadline"

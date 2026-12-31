@@ -6,6 +6,9 @@ from uuid import UUID
 
 from contexts.catalog.domain.product import Product
 
+DEFAULT_PAGE_SIZE = 50
+MAX_PAGE_SIZE = 200
+
 
 @dataclass(frozen=True, slots=True)
 class ProductDTO:
@@ -38,7 +41,7 @@ class CreateProductCommand:
 
 @dataclass(frozen=True, slots=True)
 class ListProductsQuery:
-    limit: int = 50
+    limit: int = DEFAULT_PAGE_SIZE
     offset: int = 0
 
 

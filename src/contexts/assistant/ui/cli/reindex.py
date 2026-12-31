@@ -1,5 +1,4 @@
 import asyncio
-from contextlib import asynccontextmanager
 
 from contexts.assistant.application.dtos import IndexReportDTO
 from contexts.assistant.ui.dependencies import (
@@ -13,11 +12,11 @@ from contexts.catalog.ui.dependencies import (
     get_list_products_use_case,
     get_product_repository,
 )
-from shared.infrastructure.database import engine, get_session
+from shared.infrastructure.database import engine, session_scope
 
 
 async def reindex() -> IndexReportDTO:
-    async with asynccontextmanager(get_session)() as session:
+    async with session_scope() as session:
         use_case = get_index_catalog_use_case(
             catalog_reader=get_catalog_reader(
                 get_list_products_use_case(get_product_repository(session)),

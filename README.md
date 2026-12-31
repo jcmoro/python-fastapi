@@ -7,7 +7,7 @@
 A reference **Generative AI backend** in Python: a **RAG** assistant that answers from a product catalog, with an optional **LangGraph agent** that recommends products by rules, not by the model's word. Built with **FastAPI**, **Domain-Driven Design (DDD)** and the **Hexagonal (Ports & Adapters)** pattern. The LLM, the embeddings and the vector store are adapters behind ports — swap providers, fake them in tests, and keep them out of your domain.
 
 [![CI](https://github.com/jcmoro/python-fastapi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jcmoro/python-fastapi/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-316%20passing-2e7d32?style=flat)
+![Tests](https://img.shields.io/badge/tests-331%20passing-2e7d32?style=flat)
 ![Architecture](https://img.shields.io/badge/architecture-DDD%20%2B%20Hexagonal-2e7d32?style=flat)
 ![mypy](https://img.shields.io/badge/mypy-strict-1565c0?style=flat)
 ![GenAI](https://img.shields.io/badge/GenAI-RAG%20%2B%20agent-6a1b9a?style=flat)
@@ -115,6 +115,7 @@ Delivered as small, shippable PRs. Full plan: [`docs/plan-assistant-genai.md`](d
 | 5 | **Security**: threat model, hand-written red teaming with promptfoo, and fixes for prompt hijacking and indirect injection through catalog text ([overview](docs/security-overview.md)) | ✅ Done locally; Claude pass pending |
 | 6 | **Auth**: OAuth2 client credentials with JWT, separate scopes and a per-client rate limit ([step 22](docs/step-22-assistant-auth-rate-limit.md)) | ✅ Done |
 | 7 | **Code review** with [OpenHack](https://github.com/hadriansecurity/openhack): 11 findings, none medium or higher ([findings](docs/security-overview.md#revisión-del-código-con-openhack)); the 4 low ones fixed in [step 23](docs/step-23-openhack-low-findings.md) and the 7 informational ones in [step 24](docs/step-24-openhack-informational-findings.md) | ✅ Done |
+| 8 | **MCP server**, read-only and local: `list_products`, `get_product` and `search_products` over stdio, on the same use cases as the API ([step 26](docs/step-26-mcp-server.md)) | ✅ Done |
 
 ---
 
@@ -122,7 +123,7 @@ Delivered as small, shippable PRs. Full plan: [`docs/plan-assistant-genai.md`](d
 
 | Layer            | Choice                                                   |
 |------------------|----------------------------------------------------------|
-| Language         | Python ≥ 3.10 (type hints required)                      |
+| Language         | Python ≥ 3.11 (type hints required)                      |
 | Web framework    | FastAPI + Uvicorn                                        |
 | LLM              | Anthropic Claude (`anthropic` SDK), behind `LLMClient`   |
 | Embeddings       | `fastembed`, multilingual MiniLM (384 dims), local        |
@@ -183,6 +184,7 @@ src/
       ui/                              # FastAPI surface.
         schemas.py                     # Pydantic request/response models
         routers/products.py            # Endpoints (POST/GET/PATCH/DELETE)
+        mcp/tools.py                   # MCP tools: list_products, get_product
         dependencies.py                # Per-context DI wiring
     assistant/
       domain/                          # No anthropic, no FastAPI.
@@ -210,6 +212,7 @@ src/
         use_cases/
           ask_assistant.py             # Embed → retrieve → generate, or the agent; fallback without generation
           index_catalog.py             # Incremental reindex + orphan deletion (before upsert)
+          search_products.py           # Embed → nearest products, no LLM (used by the MCP server)
           recommend_candidate.py       # Top-N, deadline, cancellation, select(), one log line
       infrastructure/                  # The only place anthropic, fastembed and pgvector live.
         llm/
@@ -231,6 +234,7 @@ src/
       ui/
         schemas.py                     # AskRequest, AnswerResponse, SourceResponse
         routers/assistant.py           # POST /assistant/ask
+        mcp/tools.py                   # MCP tool: search_products
         cli/reindex.py                 # make reindex → python -m contexts.assistant.ui.cli.reindex
         dependencies.py                # Per-context DI wiring (shared by API and CLI)
   shared/                              # Cross-cutting only. Keep it small.
@@ -241,6 +245,8 @@ src/
       database.py                      # async engine + session factory + get_session dep
       db_base.py                       # SQLAlchemy declarative Base
       exception_handlers.py            # Domain errors → 404 / 409 / 422 / 503
+      mcp.py                           # Domain errors → MCP tool errors; read-only annotation
+  mcp_server.py                        # create_mcp_server() — composes the MCP tools; make mcp
 alembic/
   env.py                               # Async, reads URL from settings
   script.py.mako                       # Migration template (Python 3.10 unions)
@@ -273,6 +279,7 @@ make install            # Build the docker image (installs deps inside)
 make migrate            # Apply migrations to the dev database
 make migrate-test       # Apply migrations to the test database (required before make test)
 make reindex            # Index catalog products for the assistant (incremental)
+make mcp                # Read-only MCP server over stdio; an MCP client launches it (docs/step-26-mcp-server.md)
 make run                # Start dev server in the foreground (uvicorn --reload)
 make up                 # Same, in the background
 make down               # Stop and remove containers

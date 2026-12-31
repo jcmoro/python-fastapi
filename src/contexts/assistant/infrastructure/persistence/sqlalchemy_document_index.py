@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import case, delete, or_, select
@@ -29,7 +29,7 @@ class SqlAlchemyDocumentIndex(DocumentIndex):
     async def upsert(self, documents: list[EmbeddedDocument]) -> None:
         if not documents:
             return
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         stmt = insert(ProductDocumentModel).values(
             [
                 {

@@ -3,7 +3,7 @@ import random
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from itertools import product as grid
 from pathlib import Path
 from statistics import median
@@ -24,7 +24,7 @@ from contexts.assistant.domain.selection import SelectionReason, select
 DATASET_PATH = Path(__file__).with_name("dataset.json")
 EVAL_DATABASE = "catalog_eval"
 PRODUCT_NAMESPACE = UUID("6f1c2a52-5d0e-4c8e-9a51-0e7f3b1d9c40")
-LOADED_AT = datetime(2026, 1, 1, tzinfo=timezone.utc)
+LOADED_AT = datetime(2026, 1, 1, tzinfo=UTC)
 RATE_LIMIT_ABORT_SHARE = 0.05
 THRESHOLD_GRID = (1 / 3, 2 / 3, 1.0)
 LIST_PRICE_USD_PER_MTOK = {"claude-haiku-5-5": (0.10, 0.50)}
