@@ -8,7 +8,7 @@ class UpdateProduct:
         self._repository = repository
 
     async def execute(self, command: UpdateProductCommand) -> ProductDTO:
-        product = await self._repository.get(command.product_id)
+        product = await self._repository.get_for_update(command.product_id)
         if product is None:
             raise ProductNotFoundError(f"product '{command.product_id}' not found")
 

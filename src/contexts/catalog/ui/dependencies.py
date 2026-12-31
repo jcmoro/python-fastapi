@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from contexts.catalog.application.use_cases.create_product import CreateProduct
 from contexts.catalog.application.use_cases.delete_product import DeleteProduct
@@ -12,11 +11,11 @@ from contexts.catalog.domain.ports.product_repository import ProductRepository
 from contexts.catalog.infrastructure.persistence.sqlalchemy_product_repository import (
     SqlAlchemyProductRepository,
 )
-from shared.infrastructure.database import get_session
+from shared.infrastructure.database import SessionDependency
 
 
 def get_product_repository(
-    session: Annotated[AsyncSession, Depends(get_session)],
+    session: SessionDependency,
 ) -> ProductRepository:
     return SqlAlchemyProductRepository(session)
 

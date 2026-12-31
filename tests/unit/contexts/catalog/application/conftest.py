@@ -21,6 +21,9 @@ class FakeProductRepository(ProductRepository):
     async def get(self, product_id: UUID) -> Product | None:
         return self._items.get(product_id)
 
+    async def get_for_update(self, product_id: UUID) -> Product | None:
+        return await self.get(product_id)
+
     async def list(self, *, limit: int, offset: int) -> list[Product]:
         ordered = sorted(self._items.values(), key=lambda p: (p.created_at, p.id))
         return ordered[offset : offset + limit]
