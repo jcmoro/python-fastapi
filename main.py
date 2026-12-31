@@ -9,6 +9,7 @@ from contexts.catalog.ui.routers.products import router as products_router
 from shared.infrastructure.auth.rate_limit import SlidingWindowRateLimiter
 from shared.infrastructure.auth.router import router as auth_router
 from shared.infrastructure.exception_handlers import register_exception_handlers
+from shared.infrastructure.request_limits import MAX_BODY_BYTES
 from shared.infrastructure.settings import get_settings
 
 
@@ -36,6 +37,7 @@ def create_app(*, warm_up_models: bool = False) -> FastAPI:
         redoc_url="/redoc",
         openapi_url="/openapi.json",
         lifespan=_lifespan(warm_up_models=warm_up_models),
+        max_body_size=MAX_BODY_BYTES,
     )
 
     @application.get(
