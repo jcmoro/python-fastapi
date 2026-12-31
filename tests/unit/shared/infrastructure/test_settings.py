@@ -46,3 +46,32 @@ class TestJwtSecret:
     def test_a_short_client_secret_is_rejected(self) -> None:
         with pytest.raises(ValidationError, match="client_secret"):
             AuthClientSettings(client_id="a", client_secret=SecretStr("too-short"), scopes=[])
+
+
+class TestRejectedSecrets:
+    def test_a_rejected_jwt_secret_is_not_in_the_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("JWT_SECRET", "leaked-jwt-secret")
+
+        with pytest.raises(ValidationError, match="jwt_secret") as error:
+            Settings()
+
+        assert "leaked-jwt-secret" not in str(error.value)
+
+    @pytest.mark.parametrize(
+        "client",
+        [
+            {"client_id": "a", "client_secret": "leaked-secret"},
+            {"client_secret": "leaked-secret"},
+        ],
+    )
+    def test_a_rejected_client_secret_is_not_in_the_error(
+        self, monkeypatch: pytest.MonkeyPatch, client: dict[str, str]
+    ) -> None:
+        monkeypatch.setenv("AUTH_CLIENTS", json.dumps([client]))
+
+        with pytest.raises(ValidationError, match="auth_clients") as error:
+            Settings()
+
+        assert "leaked" not in str(error.value)
