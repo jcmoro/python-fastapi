@@ -3,7 +3,6 @@ from typing import Annotated
 
 from anthropic import AsyncAnthropic
 from fastapi import Depends, HTTPException, Security, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from contexts.assistant.application.use_cases.ask_assistant import AskAssistant
 from contexts.assistant.application.use_cases.index_catalog import IndexCatalog
@@ -48,7 +47,7 @@ from shared.infrastructure.auth.dependencies import (
 )
 from shared.infrastructure.auth.rate_limit import SlidingWindowRateLimiter
 from shared.infrastructure.auth.tokens import Principal
-from shared.infrastructure.database import get_session, session_factory
+from shared.infrastructure.database import SessionDependency, session_factory
 from shared.infrastructure.settings import get_settings
 
 
@@ -84,7 +83,7 @@ def get_document_search() -> DocumentSearch:
 
 
 def get_document_index(
-    session: Annotated[AsyncSession, Depends(get_session)],
+    session: SessionDependency,
 ) -> DocumentIndex:
     return SqlAlchemyDocumentIndex(session)
 

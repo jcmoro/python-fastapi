@@ -28,6 +28,10 @@ class SqlAlchemyProductRepository(ProductRepository):
         model = await self._session.get(ProductModel, product_id)
         return to_domain(model) if model is not None else None
 
+    async def get_for_update(self, product_id: UUID) -> Product | None:
+        model = await self._session.get(ProductModel, product_id, with_for_update=True)
+        return to_domain(model) if model is not None else None
+
     async def list(self, *, limit: int, offset: int) -> list[Product]:
         stmt = (
             select(ProductModel)

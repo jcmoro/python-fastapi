@@ -13,6 +13,10 @@ class ProductRepository(ABC):
     async def get(self, product_id: UUID) -> Product | None: ...
 
     @abstractmethod
+    async def get_for_update(self, product_id: UUID) -> Product | None:
+        """Waits for other writers of the product and blocks them until the transaction ends."""
+
+    @abstractmethod
     async def list(self, *, limit: int, offset: int) -> list[Product]: ...
 
     @abstractmethod
