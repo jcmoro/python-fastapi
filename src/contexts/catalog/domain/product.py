@@ -9,6 +9,7 @@ from contexts.catalog.domain.exceptions import InvalidProductError
 _MAX_SKU_LENGTH = 64
 _MAX_NAME_LENGTH = 200
 _CURRENCY_LENGTH = 3
+_MAX_PRICE_CENTS = 2**31 - 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,8 +22,8 @@ class Product:
     created_at: datetime
 
     def __post_init__(self) -> None:
-        _validate_sku(self.sku)
-        _validate_name(self.name)
+        _validate_text("sku", self.sku, _MAX_SKU_LENGTH)
+        _validate_text("name", self.name, _MAX_NAME_LENGTH)
         _validate_price(self.price_cents)
         _validate_currency(self.currency)
 
@@ -61,25 +62,21 @@ class Product:
         )
 
 
-def _validate_sku(value: str) -> None:
+def _validate_text(field: str, value: str, max_length: int) -> None:
     stripped = value.strip()
     if not stripped:
-        raise InvalidProductError("sku must not be empty")
-    if len(stripped) > _MAX_SKU_LENGTH:
-        raise InvalidProductError(f"sku must be at most {_MAX_SKU_LENGTH} characters")
-
-
-def _validate_name(value: str) -> None:
-    stripped = value.strip()
-    if not stripped:
-        raise InvalidProductError("name must not be empty")
-    if len(stripped) > _MAX_NAME_LENGTH:
-        raise InvalidProductError(f"name must be at most {_MAX_NAME_LENGTH} characters")
+        raise InvalidProductError(f"{field} must not be empty")
+    if len(stripped) > max_length:
+        raise InvalidProductError(f"{field} must be at most {max_length} characters")
+    if "\x00" in stripped:
+        raise InvalidProductError(f"{field} must not contain NUL characters")
 
 
 def _validate_price(value: int) -> None:
     if value < 0:
         raise InvalidProductError("price_cents must not be negative")
+    if value > _MAX_PRICE_CENTS:
+        raise InvalidProductError(f"price_cents must be at most {_MAX_PRICE_CENTS}")
 
 
 def _validate_currency(value: str) -> None:

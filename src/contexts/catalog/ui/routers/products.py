@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query, Security, status
 
 from contexts.catalog.application.dtos import (
     DEFAULT_PAGE_SIZE,
+    MAX_OFFSET,
     MAX_PAGE_SIZE,
     CreateProductCommand,
     ListProductsQuery,
@@ -69,7 +70,7 @@ async def create_product_endpoint(
 async def list_products_endpoint(
     use_case: Annotated[ListProducts, Depends(get_list_products_use_case)],
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=MAX_OFFSET)] = 0,
 ) -> list[ProductResponse]:
     dtos = await use_case.execute(ListProductsQuery(limit=limit, offset=offset))
     return [ProductResponse.from_dto(d) for d in dtos]

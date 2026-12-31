@@ -8,6 +8,7 @@ from contexts.catalog.domain.product import Product
 
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
+MAX_OFFSET = 2**63 - 1
 
 
 @dataclass(frozen=True, slots=True)
