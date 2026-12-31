@@ -12,6 +12,7 @@ from shared.infrastructure.auth.dependencies import (
 )
 from shared.infrastructure.auth.rate_limit import SlidingWindowRateLimiter
 from shared.infrastructure.auth.tokens import TokenService
+from shared.infrastructure.request_limits import BODY_LIMIT_RESPONSES
 from shared.infrastructure.settings import get_settings
 
 router = APIRouter(tags=["auth"])
@@ -41,6 +42,7 @@ class TokenError(BaseModel):
         "in a minute, the client gets 429 until the window ends, even with the right secret."
     ),
     responses={
+        **BODY_LIMIT_RESPONSES,
         400: {"model": TokenError, "description": "Unsupported grant type or scope."},
         401: {"model": TokenError, "description": "Unknown client or wrong secret."},
         429: {

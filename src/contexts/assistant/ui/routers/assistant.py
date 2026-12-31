@@ -7,6 +7,7 @@ from contexts.assistant.application.use_cases.ask_assistant import AskAssistant
 from contexts.assistant.ui.dependencies import get_ask_assistant_use_case, rate_limited_asker
 from contexts.assistant.ui.schemas import AnswerResponse, AskRequest
 from shared.infrastructure.auth.dependencies import AUTH_RESPONSES
+from shared.infrastructure.request_limits import BODY_LIMIT_RESPONSES
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
@@ -24,6 +25,7 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
     dependencies=[Depends(rate_limited_asker)],
     responses={
         **AUTH_RESPONSES,
+        **BODY_LIMIT_RESPONSES,
         422: {"description": "Invalid question."},
         429: {"description": "Too many questions for this client; see Retry-After."},
     },
