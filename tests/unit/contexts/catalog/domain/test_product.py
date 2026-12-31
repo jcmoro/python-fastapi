@@ -67,6 +67,22 @@ class TestInvariants:
         with pytest.raises(InvalidProductError, match="price_cents"):
             Product.create(sku="SKU-1", name="Widget", price_cents=-1)
 
+    def test_accepts_the_highest_storable_price(self) -> None:
+        product = Product.create(sku="SKU-1", name="Widget", price_cents=2_147_483_647)
+
+        assert product.price_cents == 2_147_483_647
+
+    def test_rejects_a_price_that_cannot_be_stored(self) -> None:
+        with pytest.raises(InvalidProductError, match="price_cents"):
+            Product.create(sku="SKU-1", name="Widget", price_cents=2_147_483_648)
+
+    @pytest.mark.parametrize("field", ["sku", "name"])
+    def test_rejects_text_with_a_nul_character(self, field: str) -> None:
+        fields = {"sku": "SKU-1", "name": "Widget", field: "nul\x00byte"}
+
+        with pytest.raises(InvalidProductError, match=field):
+            Product.create(sku=fields["sku"], name=fields["name"], price_cents=999)
+
     def test_accepts_zero_price(self) -> None:
         product = Product.create(sku="SKU-1", name="Widget", price_cents=0)
 

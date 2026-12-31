@@ -8,6 +8,7 @@ from pydantic import Field
 
 from contexts.catalog.application.dtos import (
     DEFAULT_PAGE_SIZE,
+    MAX_OFFSET,
     MAX_PAGE_SIZE,
     ListProductsQuery,
 )
@@ -32,7 +33,9 @@ def register_catalog_tools(
         limit: Annotated[
             int, Field(ge=1, le=MAX_PAGE_SIZE, description="Maximum products to return.")
         ] = DEFAULT_PAGE_SIZE,
-        offset: Annotated[int, Field(ge=0, description="Products to skip.")] = 0,
+        offset: Annotated[
+            int, Field(ge=0, le=MAX_OFFSET, description="Products to skip.")
+        ] = 0,
     ) -> list[ProductResponse]:
         async with list_products_scope() as list_products:
             dtos = await list_products.execute(ListProductsQuery(limit=limit, offset=offset))

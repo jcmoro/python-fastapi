@@ -28,6 +28,7 @@ class ProductCreate(BaseModel):
     price_cents: int = Field(
         ...,
         ge=0,
+        le=2_147_483_647,
         description="Price in the smallest currency unit (e.g. cents).",
         examples=[1999],
     )
@@ -53,6 +54,7 @@ class ProductUpdate(BaseModel):
     price_cents: int | None = Field(
         default=None,
         ge=0,
+        le=2_147_483_647,
         description="Updated price in the smallest currency unit. Omit to keep unchanged.",
         examples=[2999],
     )
