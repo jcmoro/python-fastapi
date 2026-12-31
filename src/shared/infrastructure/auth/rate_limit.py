@@ -23,6 +23,7 @@ class SlidingWindowRateLimiter:
         wait = self._wait(hits, now)
         if wait is None:
             hits.append(now)
+            self._hits[key] = hits
         return wait
 
     def _wait(self, hits: deque[float], now: float) -> int | None:
@@ -31,7 +32,9 @@ class SlidingWindowRateLimiter:
         return None
 
     def _recent(self, key: str, now: float) -> deque[float]:
-        hits = self._hits.setdefault(key, deque())
+        hits = self._hits.get(key, deque())
         while hits and now - hits[0] >= self._window_s:
             hits.popleft()
+        if not hits:
+            self._hits.pop(key, None)
         return hits
