@@ -135,6 +135,21 @@ class TestRateLimit:
         assert limiter.hit("b") is None
         assert limiter.hit("a") is not None
 
+    def test_checking_an_unknown_client_stores_nothing(self) -> None:
+        limiter = SlidingWindowRateLimiter(limit=1)
+
+        assert limiter.retry_after("invented") is None
+        assert limiter._hits == {}
+
+    def test_checking_a_client_after_its_window_ends_forgets_it(self) -> None:
+        now = [0.0]
+        limiter = SlidingWindowRateLimiter(limit=1, window_s=60, clock=lambda: now[0])
+        limiter.hit("a")
+        now[0] = 60.0
+
+        assert limiter.retry_after("a") is None
+        assert limiter._hits == {}
+
 
 class TestClients:
     CLIENTS = (
