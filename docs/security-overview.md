@@ -4,7 +4,8 @@ Resumen del modelo de amenazas, del red teaming y de los arreglos del contexto `
 detalle está en [`step-20-threat-model-assistant.md`](step-20-threat-model-assistant.md),
 [`step-21-assistant-redteam.md`](step-21-assistant-redteam.md) y
 [`step-22-assistant-auth-rate-limit.md`](step-22-assistant-auth-rate-limit.md) y
-[`step-23-openhack-low-findings.md`](step-23-openhack-low-findings.md).
+[`step-23-openhack-low-findings.md`](step-23-openhack-low-findings.md). El servidor MCP tiene su propio
+modelo de amenazas en [`step-28-mcp-threat-model.md`](step-28-mcp-threat-model.md).
 
 **Conclusión:** quien tenga el permiso `catalog:write` puede escribir el catálogo, y ese texto acaba
 dentro del prompt. En modo agente, un modelo pequeño caía en secuestros e inyecciones; con dos
@@ -175,6 +176,8 @@ máximo de 50); no señala nada en los datos de la revisión.
 
 ## Lo que queda
 
+- Servidor MCP: dos amenazas altas, la inyección en el modelo del cliente y un proceso con permisos de más.
+  Los controles propuestos y su estado están en el [paso 28](step-28-mcp-threat-model.md#controles-propuestos).
 - Confirmar los arreglos, RT-0004 y RT-0005 con `make redteam` contra Haiku.
 - Ampliar la prueba de A5: solo comprueba los SKU, así que no ve tallas ni productos inventados que se
   citan sin SKU.
