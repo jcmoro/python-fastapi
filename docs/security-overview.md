@@ -178,6 +178,9 @@ máximo de 50); no señala nada en los datos de la revisión.
 
 - Servidor MCP: dos amenazas altas, la inyección en el modelo del cliente y un proceso con permisos de más.
   Los controles propuestos y su estado están en el [paso 28](step-28-mcp-threat-model.md#controles-propuestos).
+- `recommend_candidate` compone «nombre | SKU | precio» con el nombre tal cual, así que un nombre puede fingir
+  otros campos. Además, si un cambio de nombre solo quita saltos de línea, el índice conserva el antiguo:
+  la huella se calcula con el texto ya limpio.
 - Confirmar los arreglos, RT-0004 y RT-0005 con `make redteam` contra Haiku.
 - Ampliar la prueba de A5: solo comprueba los SKU, así que no ve tallas ni productos inventados que se
   citan sin SKU.

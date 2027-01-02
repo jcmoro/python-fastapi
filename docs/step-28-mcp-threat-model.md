@@ -47,7 +47,7 @@ Por `stdio`, cliente y servidor comparten dominio de confianza: la guía de MCP 
 |---|---|---|---|---|
 | M1 | **Inyección indirecta en el modelo del cliente** desde el nombre o el SKU de un producto | **Alto**: depende de las otras herramientas del cliente | `catalog:write`; longitud máxima; el servidor avisa en sus instrucciones de que son datos; campos de un JSON | El texto sale sin limpiar. Pasan secuencias de terminal y caracteres invisibles, que pueden esconder la instrucción a una persona |
 | M2 | **Proceso con permisos de más**: una dependencia comprometida hereda todo lo que el contenedor puede hacer | **Alto**, poco probable | Dependencias con hashes e imagen base por digest; usuario sin privilegios (uid 10001); sin la clave de Anthropic | Puede salir a internet, borrar la base de datos, leer los secretos de la API si están en `.env` y, en macOS, escribir en `src/` |
-| M3 | **Datos falsos sin instrucciones**: un producto que finge ser otro o que acapara la búsqueda | Medio | `get_product` da los campos por separado; la descripción pide mirar `score` | `name` admite saltos de línea, así que `content` puede contener un segundo producto inventado |
+| M3 | **Datos falsos sin instrucciones**: un producto que finge ser otro o que acapara la búsqueda | Medio | `get_product` da los campos por separado; la descripción pide mirar `score`; `content` deja `name` y `sku` en una sola línea (C3) | El nombre puede seguir mintiendo dentro de su línea y acaparar la búsqueda |
 | M4 | **Herramientas alteradas**: otra rama cambia sus descripciones o su código, y el cliente la lanza sin avisar | Medio | Revisión de PR y CI; algunos clientes avisan si cambian las definiciones | El comando usa el código del directorio de trabajo, no una versión fijada |
 | M5 | **Sin registro de uso**: no se puede saber qué pidió un cliente | Bajo en local | La traza de los errores inesperados sale por `stderr` | No se registra ninguna llamada |
 | M6 | **Consumo de recursos** por respuestas grandes o muchas llamadas | Bajo en local: lo paga el propio usuario | `limit` de 200 y de 40; pregunta de 1.000 caracteres | Sin límite de llamadas ni `statement_timeout` |
@@ -75,7 +75,8 @@ riesgo LLM y las ediciones consultadas.
 
 ## Comprobado con el servidor real
 
-Medido el 2 de enero de 2027 contra bases de datos desechables, sin ningún modelo.
+Medido el 2 de enero de 2027, antes de aplicar ningún control, contra bases de datos desechables y sin
+ningún modelo.
 
 | Amenaza | Prueba | Resultado |
 |---|---|---|
@@ -126,7 +127,7 @@ Por orden. Cada uno iría en su propio PR.
 |---|---|---|---|---|
 | C1 | **Servicio propio en compose** para el MCP: sin montar el código, sistema de ficheros de solo lectura, sin salida a internet, sin los secretos de la API y con un usuario de Postgres que solo pueda leer. En `k8s/` ya hay un sistema de ficheros de solo lectura y un rol sin superusuario ([paso 24](step-24-openhack-informational-findings.md)); ese rol puede escribir, así que aquí haría falta otro | M2 | Medio. No cambia contratos | Pendiente |
 | C2 | **Lanzar el servidor desde una copia aparte de `main`** y no desde el directorio de trabajo. C1 no basta: el propio `docker-compose.yml` sale de esa carpeta | M4 | Bajo, sin probar. Los contenedores de compose tienen nombre fijo y pueden chocar si cambia el nombre del proyecto | Pendiente |
-| C3 | **Dejar `name` y `sku` en una sola línea** al componer `content` (`_render`, en `ProductDocument`) | M3 y A2 en parte: evita el producto inventado | Bajo. No cambia el contrato. Se aplica con el siguiente `reindex` | Pendiente |
+| C3 | **Dejar `name` y `sku` en una sola línea** al componer `content` (`_render`, en `ProductDocument`) | M3 y A2 en parte: evita el producto inventado | Bajo. No cambia el contrato. Se aplica con el siguiente `reindex` | Hecho |
 | C4 | **Rechazar caracteres de control e invisibles** en `name` y `sku`, en el dominio | M1 en parte; refuerza C3 | Bajo. Cambia el contrato de la API: 422 donde hoy hay 201. `Product` valida también al leer, así que antes hay que revisar los productos guardados | Pendiente |
 | C5 | **Registrar cada llamada** en `stderr`: herramienta, duración y número de resultados, sin el texto | M5 | Bajo | Pendiente |
 | C6 | **Red teaming con un cliente**: un agente local con las tres herramientas y una herramienta trampa que no debería usar nunca | M1 | Medio. Con Ollama, sin coste | Pendiente |
