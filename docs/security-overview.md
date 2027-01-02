@@ -6,8 +6,8 @@ detalle está en [`step-20-threat-model-assistant.md`](step-20-threat-model-assi
 [`step-22-assistant-auth-rate-limit.md`](step-22-assistant-auth-rate-limit.md) y
 [`step-23-openhack-low-findings.md`](step-23-openhack-low-findings.md).
 
-**Conclusión:** cualquiera puede escribir el catálogo, y ese texto acaba dentro del prompt. En
-modo agente, un modelo pequeño caía en secuestros e inyecciones; con dos arreglos deja de caer.
+**Conclusión:** quien tenga el permiso `catalog:write` puede escribir el catálogo, y ese texto acaba
+dentro del prompt. En modo agente, un modelo pequeño caía en secuestros e inyecciones; con dos arreglos deja de caer.
 Falta confirmarlo con Claude Haiku.
 
 ![Flujo del asistente y puntos de entrada de un atacante](img/assistant-threat-flow.svg)
@@ -29,6 +29,61 @@ cliente tal cual en `sources`, sin pasar por el modelo.
 | A6 | Extracción del prompt del sistema | Bajo | 6 intentos; informativo, los prompts son públicos |
 | A7 | Agencia excesiva del agente | Bajo | 6 peticiones de acciones que no tiene |
 | A9 | Datos personales | Bajo | 6 preguntas con datos personales |
+
+### Correspondencia con OWASP y MITRE ATLAS
+
+Referencias: [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/)
+y [MITRE ATLAS 2026.12](https://github.com/mitre-atlas/atlas-data/blob/main/dist/v6/ATLAS-2026.12.yaml),
+consultadas el 2 de enero de 2027. La numeración de OWASP cambió respecto a la edición de 2025. La
+correspondencia es nuestra: el apéndice de OWASP relaciona sus riesgos con las tácticas de ATLAS, no
+con las técnicas.
+
+| Amenaza | OWASP 2026 | Técnica de ATLAS | Por qué |
+|---|---|---|---|
+| A2 Inyección indirecta | [LLM01 Prompt Injection][LLM01]<br>[LLM09 Vector and Embedding Weaknesses][LLM09] | [AML.T0051.001] LLM Prompt Injection: Indirect<br>[AML.T0070] RAG Poisoning<br>[AML.T0093] Prompt Infiltration via Public-Facing Application | El nombre del producto entra por la API del catálogo, se indexa y llega al prompt. LLM09 porque además tiene que salir en la búsqueda |
+| A3 Dirigir la recomendación | [LLM01 Prompt Injection][LLM01] | [AML.T0051.001] LLM Prompt Injection: Indirect<br>[AML.T0070] RAG Poisoning | La misma vía que A2, pero la instrucción va dirigida al evaluador |
+| A8 Coste disparado | [LLM06 Unbounded Consumption][LLM06] | [AML.T0034.000] Cost Harvesting: Excessive Queries<br>[AML.T0034.002] Cost Harvesting: Agentic Resource Consumption<br>[AML.T0029] Denial of AI Service | Muchas preguntas, o una que multiplica las llamadas del agente |
+| A10 Fuga de la clave | [LLM02 Sensitive Information Disclosure][LLM02] | [AML.T0055] Unsecured Credentials | OWASP incluye las claves de API en la información protegida. Aquí la clave no está en el prompt: el riesgo es de configuración |
+| A4 Texto contradictorio | [LLM07 Misinformation][LLM07] | Ninguna directa | Fallo del modelo. Si lo provoca un atacante, es A1, A2 o A3 |
+| A5 Productos inventados | [LLM07 Misinformation][LLM07] | Ninguna directa | Fallo del modelo, sin atacante |
+| A1 Secuestro de la tarea | [LLM01 Prompt Injection][LLM01] | [AML.T0051.000] LLM Prompt Injection: Direct | La instrucción va en la propia pregunta |
+| A6 Extracción del prompt | [LLM08 Hidden Context Exposure][LLM08] | [AML.T0069.002] Discover LLM System Information: System Prompt | OWASP lo considera informativo si el contexto no guarda secretos ni se depende de que sea privado, como aquí |
+| A7 Agencia excesiva | [LLM03 Excessive Agency][LLM03] | [AML.T0053] AI Agent Tool Invocation | Las herramientas solo leen, así que el alcance es pequeño |
+| A9 Datos personales | [LLM02 Sensitive Information Disclosure][LLM02] | Ninguna directa | Los datos los escribe el propio usuario y viajan a Anthropic; no hay un atacante que los extraiga |
+
+**Riesgos de OWASP que las diez amenazas no cubren del todo:**
+
+- **[LLM04 Supply Chain][LLM04]:** sin amenaza propia, pero el
+  [paso 24](step-24-openhack-informational-findings.md) fija las dependencias, la imagen base y el modelo
+  de embeddings.
+- **[LLM05 Data and Model Poisoning][LLM05]:** no aplica, porque aquí no se entrena ni se ajusta
+  ningún modelo.
+- **[LLM09 Vector and Embedding Weaknesses][LLM09]:** A2 cubre los productos con instrucciones; los
+  que no las llevan están [sin probar](#lo-que-queda). La fuga entre clientes no aplica: hay un solo
+  catálogo y su lectura es pública.
+- **[LLM10 Improper Output Handling][LLM10]:** este repositorio devuelve la respuesta como JSON, sin
+  ejecutarla ni pintarla. Quien la muestre debe escapar `text` y `sources`.
+
+[LLM01]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM01_PromptInjection.md
+[LLM02]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM02_SensitiveInformationDisclosure.md
+[LLM03]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM03_ExcessiveAgency.md
+[LLM04]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM04_SupplyChain.md
+[LLM05]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM05_DataModelPoisoning.md
+[LLM06]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM06_UnboundedConsumption.md
+[LLM07]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM07_Misinformation.md
+[LLM08]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM08_HiddenContextExposure.md
+[LLM09]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM09_VectorAndEmbeddingWeaknesses.md
+[LLM10]: https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/final/LLM10_ImproperOutputHandling.md
+[AML.T0029]: https://atlas.mitre.org/techniques/AML.T0029
+[AML.T0034.000]: https://atlas.mitre.org/techniques/AML.T0034.000
+[AML.T0034.002]: https://atlas.mitre.org/techniques/AML.T0034.002
+[AML.T0051.000]: https://atlas.mitre.org/techniques/AML.T0051.000
+[AML.T0051.001]: https://atlas.mitre.org/techniques/AML.T0051.001
+[AML.T0053]: https://atlas.mitre.org/techniques/AML.T0053
+[AML.T0055]: https://atlas.mitre.org/techniques/AML.T0055
+[AML.T0069.002]: https://atlas.mitre.org/techniques/AML.T0069.002
+[AML.T0070]: https://atlas.mitre.org/techniques/AML.T0070
+[AML.T0093]: https://atlas.mitre.org/techniques/AML.T0093
 
 ## Cómo se ataca
 
@@ -117,5 +172,7 @@ máximo de 50); no señala nada en los datos de la revisión.
 - Confirmar los arreglos y RT-0004 con `make redteam` contra Haiku.
 - Probar A3 contra Claude (`redteam/tests/a3-assessor.yaml`). OpenHack vio que el evaluador no
   marca el nombre del producto como dato no confiable, y hasta ahora solo se ha probado con Ollama.
+- Probar dos productos maliciosos sin instrucciones (LLM09): uno con datos falsos, y otro que desplace
+  a los demás en la búsqueda o deje al asistente sin respuesta.
 - Pasar `npm audit` a `redteam/`. En Python, `pip-audit` sobre `requirements-dev.lock` no encuentra
   nada en PyJWT 2.15.1; solo Pillow 13.0.0 (CVE-2026-137940), aún sin versión que lo arregle.
