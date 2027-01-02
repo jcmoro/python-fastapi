@@ -44,9 +44,12 @@ asigne una terminal, que alteraría el flujo JSON-RPC. `make mcp` lanza lo mismo
 
 ## Riesgos que quedan
 
-- **Inyección indirecta.** Los textos del catálogo los escriben terceros y llegan al modelo del cliente. El servidor los devuelve como campos de un JSON y avisa en sus instrucciones de que son datos, pero no puede obligar al cliente a tratarlos así. Que las herramientas sean de solo lectura limita lo que se puede hacer desde este servidor, no lo que el cliente haga con otras herramientas.
-- **Sin autenticación.** Por `stdio`, quien puede lanzar el proceso ya tiene acceso a Docker y a la base de datos. Un transporte HTTP necesitaría el OAuth2 del [paso 22](step-22-assistant-auth-rate-limit.md).
-- **Solo lectura por código, no por permisos.** El proceso usa el mismo usuario de Postgres que la API en compose, que puede escribir.
+El análisis, los controles y los requisitos de un acceso remoto se mantienen en el
+[paso 28](step-28-mcp-threat-model.md).
+
+- **Inyección indirecta (M1).** Los textos del catálogo los escriben terceros y llegan al modelo del cliente, que puede tener otras herramientas.
+- **Sin autenticación.** Por `stdio`, quien puede lanzar el proceso ya tiene acceso a Docker y a la base de datos.
+- **Solo lectura por código, no por permisos (M2).** El proceso usa el superusuario de Postgres de compose, como la API.
 - **Búsqueda siempre con resultados.** Devuelve los más cercanos aunque ninguno encaje; hay que mirar `score`. El índice refleja el último `reindex`.
 
 ## Fuera de este paso
