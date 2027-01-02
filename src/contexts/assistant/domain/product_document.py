@@ -43,7 +43,11 @@ class EmbeddedDocument:
 def _render(product: CatalogProduct) -> str:
     units, cents = divmod(product.price_cents, 100)
     return (
-        f"SKU: {product.sku}\n"
-        f"Name: {product.name}\n"
+        f"SKU: {_single_line(product.sku)}\n"
+        f"Name: {_single_line(product.name)}\n"
         f"Price: {units}.{cents:02d} {product.currency}"
     )
+
+
+def _single_line(value: str) -> str:
+    return " ".join(value.splitlines())
